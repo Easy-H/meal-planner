@@ -10,7 +10,11 @@ function App() {
   return (
     <HashRouter>
       <div className="app-container">
-        <main className="tab-content">
+        <main style={{
+          padding: 10,
+          marginBottom: 120,
+          background: '#fff',
+        }}>
           <Routes>
             {/* 기본 경로를 /planner로 리다이렉트 */}
             <Route path="/" element={<Navigate to="/planner" replace />} />
@@ -40,7 +44,7 @@ function App() {
           <span>식재료 사전</span>
         </NavLink>
       </nav>
-    </HashRouter>
+    </HashRouter >
   );
 }
 
