@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import { BarChart3 } from 'lucide-react';
 import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
 import IngredientFormModal from '../features/inventory/components/IngredientFormModal';
 import type { Ingredient } from '../features/inventory/api/types';
@@ -62,7 +61,7 @@ function AnalysisPage() {
     return (
         <div className="page-container">
             <header className="list-toolbar">
-                <div className="page-heading"><BarChart3 aria-hidden="true" /><h1>식단 분석 리포트</h1></div>
+                <h1 className="visually-hidden">식단 분석</h1>
                 <PeriodPicker id="analysis-period" label="분석 기간" startDate={startDate} endDate={endDate}
                     onCommit={(start, end) => { setStartDate(start); setEndDate(end); }} />
                 {notice && <p className="toolbar-feedback" role="status">{notice}</p>}

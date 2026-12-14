@@ -5,7 +5,6 @@
     gap: var(--space-3);
 }
 
-.list-toolbar .page-heading { flex-basis: 100%; }
 .list-toolbar .form-group, .form-columns .form-group { flex: 1 1 10rem; min-width: 0; }
 .form-row .form-group { flex: 1 1 5rem; min-width: 0; }
 .form-row { align-items: start; }

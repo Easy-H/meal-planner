@@ -1,4 +1,4 @@
-import { CalendarDays, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
 import CalendarView from '../features/meal-planner/components/CalendarView';
@@ -15,7 +15,7 @@ function PlannerPage() {
     return (
         <div className="page-container">
             <header className="planner-toolbar">
-                <div className="page-heading"><CalendarDays aria-hidden="true" /><h1>식단 플래너</h1></div>
+                <h1 className="visually-hidden">식단</h1>
                 <div className="planner-actions">
                     <PeriodPicker id="planner-period" label="식단 기간" startDate={startDate} endDate={endDate}
                         onCommit={planner.setDates} />

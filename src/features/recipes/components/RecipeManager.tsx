@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChefHat, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRecipeSearch } from '../hooks/useRecipeSearch';
 import type { Recipe } from '../api/LocalRecipe';
 import { DataTable, type Column } from '../../../common/components/DataTable';
@@ -37,7 +37,7 @@ export default function RecipeManager({ foods, notice, error, onEdit, onDelete, 
     return (
         <>
             <header className="list-toolbar">
-                <div className="page-heading"><ChefHat aria-hidden="true" /><h1>레시피 사전</h1></div>
+                <h1 className="visually-hidden">레시피 관리</h1>
                 <label className="form-group">레시피 검색
                     <input ref={searchInput} type="search" placeholder="요리명, 카테고리 또는 재료"
                         value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />

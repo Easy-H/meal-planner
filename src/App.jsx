@@ -16,7 +16,7 @@ function Layout() {
         </NavLink>
         <NavLink to="/planner">
           <CalendarDays size={20} strokeWidth={2.5} />
-          <span>식단 생성</span>
+          <span>식단</span>
         </NavLink>
         <NavLink to="/analysis">
           <BarChart3 size={20} strokeWidth={2.5} />

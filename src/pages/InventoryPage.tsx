@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Database, Plus, Save } from 'lucide-react';
+import { Plus, Save } from 'lucide-react';
 import * as Hangul from 'hangul-js';
 import { useBlocker } from 'react-router-dom';
 import InventoryLeaveDialog from '../features/inventory/components/InventoryLeaveDialog';
@@ -87,7 +87,7 @@ function InventoryPage() {
     return (
         <div className="page-container">
             <header className="list-toolbar">
-                <div className="page-heading"><Database aria-hidden="true" /><h1>식재료 사전</h1></div>
+                <h1 className="visually-hidden">식재료 사전</h1>
                 <label className="form-group">식재료 검색
                     <input ref={searchInput} type="search" value={searchTerm}
                         onChange={event => setSearchTerm(event.target.value)} />
