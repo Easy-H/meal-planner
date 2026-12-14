@@ -20,7 +20,7 @@ function Layout() {
         </NavLink>
         <NavLink to="/analysis">
           <BarChart3 size={20} strokeWidth={2.5} />
-          <span>식단 분석</span>
+          <span>분석</span>
         </NavLink>
         <NavLink to="/inventory">
           <Calculator size={20} strokeWidth={2.5} />

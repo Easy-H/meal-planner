@@ -22,9 +22,9 @@ const columns: Column<IngredientDetail>[] = [
 function AnalysisPage() {
     const [prices, setPrices] = useState(priceService.getPrices);
     const [plan] = useState(() => readPlan(prices));
-    const [initialPeriod] = useState(readConfig);
-    const [startDate, setStartDate] = useState(initialPeriod.startDate);
-    const [endDate, setEndDate] = useState(initialPeriod.endDate);
+    const [savedConfig] = useState(readConfig);
+    const [{ startDate, endDate }, setPeriod] = useState({ startDate: savedConfig.startDate, endDate: savedConfig.endDate });
+    const { proteinTarget } = savedConfig;
     const [priceName, setPriceName] = useState<string>();
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -61,9 +61,9 @@ function AnalysisPage() {
     return (
         <div className="page-container">
             <header className="list-toolbar">
-                <h1 className="visually-hidden">식단 분석</h1>
+                <h1 className="visually-hidden">분석</h1>
                 <PeriodPicker id="analysis-period" label="분석 기간" startDate={startDate} endDate={endDate}
-                    onCommit={(start, end) => { setStartDate(start); setEndDate(end); }} />
+                    onCommit={(start, end) => setPeriod({ startDate: start, endDate: end })} />
                 {notice && <p className="toolbar-feedback" role="status">{notice}</p>}
             </header>
 
@@ -85,8 +85,8 @@ function AnalysisPage() {
                     <NutrientChart nutrition={totalNutrition} showWeights />
                     <p>끼니가 등록된 날짜 {mealDays}일을 집계했습니다.</p>
                     {missingNutrition > 0 && <p>영양 정보가 누락된 식재료 {missingNutrition}개의 미등록 수치는 합계에서 제외했습니다.</p>}
-                    {initialPeriod.proteinTarget > 0 && averageProtein !== null && (
-                        <p>일평균 단백질 {averageProtein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 일일 목표 {initialPeriod.proteinTarget.toLocaleString('ko-KR')}g</p>
+                    {proteinTarget > 0 && averageProtein !== null && (
+                        <p>일평균 단백질 {averageProtein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 일일 목표 {proteinTarget.toLocaleString('ko-KR')}g</p>
                     )}
                 </section>
             )}
