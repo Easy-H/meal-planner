@@ -1,0 +1,96 @@
+.card {
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+@media (min-width: 768px) {
+    .card { padding: var(--space-5); }
+}
+
+button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+    max-width: 100%;
+    min-height: var(--control-size);
+    border: 1px solid var(--color-control-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    padding: var(--space-2) var(--space-3);
+    transition: background-color 150ms, border-color 150ms, color 150ms;
+}
+
+button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: var(--control-size);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+label { font-weight: 600; }
+
+label:has(> input:is([type="checkbox"], [type="radio"])) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-size);
+    cursor: pointer;
+}
+input::placeholder { color: var(--color-text-muted); }
+
+input:is([type="checkbox"], [type="radio"]) {
+    min-height: 0;
+    accent-color: var(--color-primary);
+}
+
+button:not(:disabled):hover { background-color: var(--color-selected); }
+button:not(:disabled):active { background-color: var(--color-border); }
+
+.primary-btn {
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.primary-btn:not(:disabled):hover { background-color: var(--color-primary-hover); }
+.primary-btn:not(:disabled):active { background-color: var(--color-primary-active); }
+
+.secondary-btn { color: var(--color-primary); }
+
+button:disabled, input:disabled, select:disabled, textarea:disabled {
+    color: var(--color-disabled);
+    background: var(--color-disabled-surface);
+    cursor: default;
+    opacity: 1;
+}
+
+button[aria-busy="true"] { cursor: progress; }
+
+button.text-btn, button.danger-btn {
+    border-color: transparent;
+    background: transparent;
+}
+button.text-btn { color: var(--color-primary); }
+button.danger-btn, [role="alert"] { color: var(--color-danger); }
+button.danger-btn:not(:disabled):hover { background: var(--color-danger-surface); }
+
+:where(.form-group) {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.react-datepicker-wrapper, .react-datepicker__input-container { max-width: 100%; }
+.range-picker { width: 15rem; }
+.react-datepicker__navigation { min-width: 44px; }
+.react-datepicker__input-container .react-datepicker__calendar-icon { pointer-events: none; }

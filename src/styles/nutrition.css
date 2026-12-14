@@ -1,0 +1,38 @@
+.nutrient-summary {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-card);
+    background: var(--color-canvas);
+    color: var(--color-text-muted);
+    font-size: .875rem;
+    line-height: 1.25rem;
+}
+
+.nutrient-summary figcaption { font-weight: 700; color: var(--color-text); }
+
+.nutrient-bars {
+    display: flex;
+    height: 10px;
+    overflow: hidden;
+    border-radius: var(--radius-control);
+}
+
+.nutrient-bars .n-bar + .n-bar { box-shadow: inset 1px 0 var(--color-surface); }
+
+.n-bar.carbs { background-color: #2459a6; }
+.n-bar.protein { background-color: #2f614b; }
+.n-bar.fat { background-color: #9a4c0b; }
+
+.nutrient-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nutrient-labels li { display: flex; align-items: center; gap: var(--space-1); }
+.nutrient-labels .n-bar { width: 8px; height: 8px; flex: none; border-radius: 2px; }

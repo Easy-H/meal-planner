@@ -1,0 +1,20 @@
+.list-toolbar, .form-columns, .form-row {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.list-toolbar .page-heading { flex-basis: 100%; }
+.list-toolbar .form-group, .form-columns .form-group { flex: 1 1 10rem; min-width: 0; }
+.form-row .form-group { flex: 1 1 5rem; min-width: 0; }
+.form-row { align-items: start; }
+.form-row > button { align-self: end; }
+
+.list-empty { display: grid; justify-items: start; gap: var(--space-3); }
+.form-fields { display: grid; gap: var(--space-3); }
+.field-error { color: var(--color-danger); font-size: .875rem; }
+[aria-invalid="true"] { border-color: var(--color-danger); }
+
+.toolbar-feedback { flex-basis: 100%; }
+.form-columns { min-inline-size: 0; }

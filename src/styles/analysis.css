@@ -1,0 +1,22 @@
+.analysis-card { display: grid; gap: var(--space-4); }
+.analysis-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+    gap: var(--space-4);
+}
+
+.stat-item { display: grid; gap: var(--space-2); justify-items: start; }
+.stat-value {
+    color: var(--color-primary);
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+    font-variant-numeric: tabular-nums;
+}
+.partial-cost {
+    color: var(--color-warning);
+    background: var(--color-warning-surface);
+    padding: var(--space-2);
+    border-radius: var(--radius-control);
+    font-size: .875rem;
+}

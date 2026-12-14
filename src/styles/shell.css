@@ -1,0 +1,85 @@
+.app-container {
+    --gutter: var(--space-4);
+    --nav-height: 72px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    min-height: 100svh;
+}
+
+.app-container main {
+    margin-inline: auto;
+    padding: var(--space-4) max(var(--gutter), env(safe-area-inset-right)) calc(var(--nav-height) + var(--safe-bottom) + var(--space-5)) max(var(--gutter), env(safe-area-inset-left));
+}
+
+html {
+    scroll-padding-block-end: calc(72px + env(safe-area-inset-bottom, 0px) + 8px);
+}
+
+.tab-nav {
+    position: fixed;
+    z-index: 50;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-1);
+    min-height: calc(var(--nav-height) + var(--safe-bottom));
+    padding: var(--space-1) max(var(--space-1), env(safe-area-inset-right)) calc(var(--space-1) + var(--safe-bottom)) max(var(--space-1), env(safe-area-inset-left));
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+}
+
+.tab-nav a {
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: .875rem;
+    line-height: 1.25rem;
+    text-decoration: none;
+    border-radius: var(--radius-control);
+}
+
+.tab-nav a:hover, .tab-nav a[aria-current="page"] {
+    color: var(--color-primary);
+    background: var(--color-selected);
+}
+
+.tab-nav a[aria-current="page"] { font-weight: 700; }
+.page-container { display: grid; gap: var(--space-5); }
+.page-heading { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+
+@media (max-width: 767px) {
+    .page-heading { flex-basis: 100%; }
+}
+
+@media (min-width: 768px) {
+    html { scroll-padding-block-end: 8px; }
+    .app-container { --gutter: var(--space-5); }
+    .app-container main { padding-block: var(--space-5); }
+
+    .tab-nav {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--space-2);
+        min-height: 0;
+        padding: var(--space-2) var(--gutter);
+        border-top: 0;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .tab-nav a {
+        flex-direction: row;
+        padding-inline: var(--space-4);
+        font-size: 1rem;
+    }
+}
+
+@media (min-width: 1200px) {
+    .app-container { --gutter: var(--space-6); }
+    .app-container main { max-width: 1280px; }
+}
