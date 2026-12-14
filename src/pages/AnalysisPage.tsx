@@ -34,6 +34,7 @@ function AnalysisPage() {
     );
     const missing = details.filter(item => item.cost === undefined).length;
     const registered = details.length - missing;
+    const costHeading = registered === 0 ? '예상 지출' : missing > 0 ? '등록 단가 기준 예상 지출' : '총 예상 지출';
     const averageProtein = mealDays ? totalNutrition.protein / mealDays : null;
     const analysisColumns = [...columns, {
         header: '가격 등록',
@@ -60,44 +61,36 @@ function AnalysisPage() {
 
     return (
         <div className="page-container">
-            <div className="card list-toolbar">
+            <header className="list-toolbar">
                 <div className="page-heading"><BarChart3 aria-hidden="true" /><h1>식단 분석 리포트</h1></div>
                 <PeriodPicker id="analysis-period" label="분석 기간" startDate={startDate} endDate={endDate}
                     onCommit={(start, end) => { setStartDate(start); setEndDate(end); }} />
                 {notice && <p className="toolbar-feedback" role="status">{notice}</p>}
-            </div>
+            </header>
 
-            <section className="card analysis-card">
-                <h2>분석 요약</h2>
-                <div className="analysis-summary">
-                    <div className="stat-item">
-                        {registered > 0 && (
-                            <>
-                                <span>{missing ? '등록 단가 기준 예상 지출' : '총 예상 지출'}</span>
-                                <strong className="stat-value">{won(totalCost)}</strong>
-                            </>
-                        )}
-                        {missing > 0 && <p className="partial-cost">가격 미등록 {missing}개{registered === 0 && ' · 예상 지출 산정 불가'}</p>}
-                        {!mealDays && <p>{endDate ? '선택한 기간에 등록된 끼니가 없습니다.' : '분석할 종료 날짜를 선택해 주세요.'}</p>}
-                        {mealDays > 0 && !details.length && <p>집계할 식재료가 없습니다.</p>}
-                    </div>
-                    {mealDays > 0 && (
-                        <div>
-                            <NutrientChart nutrition={totalNutrition} showWeights />
-                            <p>끼니가 등록된 날짜 {mealDays}일을 집계했습니다.</p>
-                            {missingNutrition > 0 && <p>영양 정보가 누락된 식재료 {missingNutrition}개의 미등록 수치는 합계에서 제외했습니다.</p>}
-                            {initialPeriod.proteinTarget > 0 && averageProtein !== null && (
-                                <p>일평균 단백질 {averageProtein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 일일 목표 {initialPeriod.proteinTarget.toLocaleString('ko-KR')}g</p>
-                            )}
-                        </div>
-                    )}
+            <section className="page-section">
+                <h2>{costHeading}</h2>
+                {registered > 0 && <strong className="stat-value">{won(totalCost)}</strong>}
+                {missing > 0 && <p className="partial-cost">가격 미등록 {missing}개{registered === 0 && ' · 예상 지출 산정 불가'}</p>}
+                {!mealDays && <p>{endDate ? '선택한 기간에 등록된 끼니가 없습니다.' : '분석할 종료 날짜를 선택해 주세요.'}</p>}
+                {mealDays > 0 && !details.length && <p>집계할 식재료가 없습니다.</p>}
+
+                <div className="page-section cost-breakdown">
+                    <h3 data-dialog-return tabIndex={-1}>상세 식재료 소요량 ({details.length})</h3>
+                    {details.length > 0 && <DataTable label="상세 식재료 소요량" data={details} columns={analysisColumns} rowKey={item => item.name} />}
                 </div>
             </section>
-
-            <section className="card analysis-card">
-                <h2 data-dialog-return tabIndex={-1}>상세 식재료 소요량 ({details.length})</h2>
-                {details.length > 0 && <DataTable label="상세 식재료 소요량" data={details} columns={analysisColumns} rowKey={item => item.name} />}
-            </section>
+            {mealDays > 0 && (
+                <section className="page-section analysis-nutrition">
+                    <h2>영양 요약</h2>
+                    <NutrientChart nutrition={totalNutrition} showWeights />
+                    <p>끼니가 등록된 날짜 {mealDays}일을 집계했습니다.</p>
+                    {missingNutrition > 0 && <p>영양 정보가 누락된 식재료 {missingNutrition}개의 미등록 수치는 합계에서 제외했습니다.</p>}
+                    {initialPeriod.proteinTarget > 0 && averageProtein !== null && (
+                        <p>일평균 단백질 {averageProtein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 일일 목표 {initialPeriod.proteinTarget.toLocaleString('ko-KR')}g</p>
+                    )}
+                </section>
+            )}
             {priceName !== undefined && <IngredientFormModal priceName={priceName} saveError={error}
                 onSave={savePrice} onClose={() => setPriceName(undefined)} />}
         </div>
