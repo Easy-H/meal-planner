@@ -38,8 +38,10 @@
 }
 
 .calendar-view {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--space-2) 0;
+    grid-template-columns: repeat(7, minmax(7rem, 1fr));
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding-block-end: var(--space-2);
 }
 
 .calendar-day {
@@ -47,24 +49,40 @@
     border-block-start: 1px solid var(--color-border);
 }
 
-.day-editor, .calendar-detail {
+.day-editor {
     display: grid;
     gap: var(--space-3);
     padding-block-start: var(--space-3);
 }
 
-.calendar-detail {
-    grid-column: 1 / -1;
-    margin-block: var(--space-2);
-    padding: var(--space-3) var(--space-2);
-    border-block: 1px solid var(--color-border);
+.calendar-view .calendar-day {
+    align-self: stretch;
+}
+
+.calendar-view .day-editor {
+    padding: var(--space-2);
+}
+
+.calendar-view .meal-actions button {
+    padding-inline: var(--space-1);
+}
+
+.calendar-view .calendar-day:nth-child(7n) .icon-btn-tooltip {
+    inset-inline: auto 0;
 }
 
 .day-header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+}
+
+.day-header .icon-btn {
+    justify-content: flex-start;
+    padding-inline-start: var(--space-1);
+}
+
+.day-header .icon-btn-tooltip {
+    inset-inline: 0 auto;
 }
 
 .meal-slot {
@@ -86,7 +104,7 @@
 }
 
 @media (min-width: 520px) {
-    :is(.list-view, .calendar-detail) .meal-slot {
+    .list-view .meal-slot {
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
     }
@@ -109,42 +127,4 @@
     color: var(--color-text-muted);
     font-weight: 600;
     font-size: .875rem;
-}
-
-.day-summary {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    width: 100%;
-    min-width: 0;
-    height: 100%;
-    padding: var(--space-1) 0;
-    border-color: transparent;
-    background: transparent;
-    font-size: .875rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.day-summary[aria-expanded="true"] {
-    color: var(--color-primary);
-    background: var(--color-selected);
-    border-color: var(--color-primary);
-}
-
-.calendar-view .calendar-day { align-self: stretch; }
-.calendar-view .day-editor { display: none; }
-
-/* At 320px, extend the calendar surface to fit seven 44px targets. */
-@media (max-width: 339px) {
-    .planner-calendar:has(.calendar-view) {
-        margin-inline: min(0px, calc((100% - 7 * var(--control-size)) / 2));
-    }
-}
-
-.day-summary:focus-visible { outline-offset: -3px; }
-
-@media (min-width: 1200px) {
-    .calendar-view { gap: var(--space-2); }
-    .calendar-view .day-editor { display: grid; padding: var(--space-2); }
-    .calendar-view .calendar-day:not(.crowded) .day-summary { display: none; }
 }

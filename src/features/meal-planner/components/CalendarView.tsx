@@ -1,4 +1,3 @@
-import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Lock, LockOpen } from 'lucide-react';
 import IconButton from '../../../common/components/IconButton';
 import MealSlot from './MealSlot';
@@ -22,11 +21,9 @@ interface CalendarViewProps {
 }
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+const fullDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' });
 
 function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDates, proteinTarget, onToggleLock, onClearSlot, onOpenSelector }: CalendarViewProps) {
-    const [selectedDate, setSelectedDate] = useState<string>();
-    const detailId = useId();
-    const detailHeading = useRef<HTMLHeadingElement>(null);
     const calendar = viewMode === 'calendar';
     const dates = dateRange(startDate, endDate).map(date => {
         const day = localDate(date);
@@ -36,30 +33,20 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
         const editableCount = Math.max(lastFilled, mealCount(template, date));
         const count = locked ? saved.length : editableCount;
         const meals = Array.from({ length: count }, (_, index) => saved[index] ?? null);
-        const filled = meals.filter(meal => meal && !meal.error).length;
-        const crowded = Math.max(count, editableCount) > 2 || meals.some(meal => (meal?.items.length ?? 0) > 3);
-        return { date, day, locked, meals, filled, crowded };
+        return { date, day, locked, meals };
     });
-    const selected = calendar ? dates.find(day => day.date === selectedDate) : undefined;
     const padding = calendar ? dates[0]?.day.getDay() ?? 0 : 0;
 
-    const selectedIndex = dates.findIndex(entry => entry === selected);
-    const detailAfter = Math.min(dates.length - 1, selectedIndex + 6 - (selectedIndex + padding) % 7);
-
-    useLayoutEffect(() => {
-        if (selectedDate && detailHeading.current?.getClientRects().length) detailHeading.current.focus();
-    }, [selectedDate]);
-
-    function renderEditor({ date, day, locked, meals }: typeof dates[number], detail = false) {
+    function renderEditor({ date, day, locked, meals }: typeof dates[number]) {
         const nutrition = dailyNutrition(meals);
         return (
             <>
                 <div className="day-header">
-                    <h2 ref={detail ? detailHeading : undefined} tabIndex={detail ? -1 : undefined}>
-                        {day.getMonth() + 1}월 {day.getDate()}일 ({weekdays[day.getDay()]})
+                    <h2 aria-label={fullDate.format(day)}>
+                        <time dateTime={date}>{day.getDate()}일</time>
                     </h2>
                     <IconButton aria-pressed={locked}
-                        label={`${day.getFullYear()}년 ${day.getMonth() + 1}월 ${day.getDate()}일 날짜 잠금`}
+                        label={`${fullDate.format(day)} 날짜 잠금`}
                         tooltip={locked ? '날짜 잠금 해제' : '날짜 잠그기'}
                         onClick={() => onToggleLock(date)}>
                         {locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
@@ -83,37 +70,16 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
     }
 
     return (
-        <>
-            <div className={`planner-display ${viewMode}-view`}>
-                {calendar && weekdays.map(day => <div key={day} className="calendar-weekday-header">{day}</div>)}
-                {Array.from({ length: padding }, (_, i) => <div key={i} aria-hidden="true" />)}
-                {dates.map((entry, index) => (
-                    <Fragment key={entry.date}>
-                        <div className={`calendar-day${entry.crowded || selected === entry ? ' crowded' : ''}`}>
-                            {calendar && (
-                                <button type="button" className="day-summary" aria-expanded={selected === entry}
-                                    aria-controls={selected === entry ? detailId : undefined}
-                                    aria-label={`${entry.day.getMonth() + 1}월 ${entry.day.getDate()}일, 끼니 ${entry.meals.length}개 중 ${entry.filled}개 등록${entry.locked ? ', 잠김' : ''}, 상세 보기`}
-                                    onClick={() => {
-                                        if (selectedDate === entry.date) detailHeading.current?.focus();
-                                        else setSelectedDate(entry.date);
-                                    }}>
-                                    <span>{entry.day.getMonth() + 1}/{entry.day.getDate()}</span>
-                                    <small>{entry.filled}/{entry.meals.length}</small>
-                                    {entry.locked && <Lock size={14} aria-hidden="true" />}
-                                </button>
-                            )}
-                            {(!calendar || (!entry.crowded && selected !== entry)) && <div className="day-editor">{renderEditor(entry)}</div>}
-                        </div>
-                        {selected && index === detailAfter && (
-                            <section id={detailId} className="calendar-detail">
-                                {renderEditor(selected, true)}
-                            </section>
-                        )}
-                    </Fragment>
-                ))}
-            </div>
-        </>
+        <div className={`planner-display ${viewMode}-view`} role={calendar ? 'region' : undefined}
+            aria-label={calendar ? '7열 식단 달력' : undefined} tabIndex={calendar ? 0 : undefined}>
+            {calendar && weekdays.map(day => <div key={day} className="calendar-weekday-header">{day}</div>)}
+            {Array.from({ length: padding }, (_, i) => <div key={i} aria-hidden="true" />)}
+            {dates.map(entry => (
+                <div key={entry.date} className="calendar-day">
+                    <div className="day-editor">{renderEditor(entry)}</div>
+                </div>
+            ))}
+        </div>
     );
 }
 
