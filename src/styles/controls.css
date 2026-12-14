@@ -46,6 +46,52 @@ label:has(> input:is([type="checkbox"], [type="radio"])) {
     min-height: var(--control-size);
     cursor: pointer;
 }
+.radio-segments {
+    display: flex;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0 var(--space-1);
+    min-inline-size: 0;
+    min-block-size: var(--control-size);
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-disabled-surface);
+}
+
+.radio-segments > label {
+    position: relative;
+    isolation: isolate;
+    justify-content: center;
+    padding-inline: var(--space-2);
+    border-radius: inherit;
+    white-space: nowrap;
+}
+
+.radio-segments > label:has(:checked) {
+    color: var(--color-primary);
+}
+
+.radio-segments > label:has(:checked)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--space-1) 0;
+    border-radius: inherit;
+    background: var(--color-surface);
+    box-shadow: 0 1px 3px rgb(34 43 37 / 12%);
+}
+
+.radio-segments > label:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+    .radio-segments > label:has(:checked)::before {
+        border: 2px solid Highlight;
+    }
+}
+
 input::placeholder { color: var(--color-text-muted); }
 
 input:is([type="checkbox"], [type="radio"]) {

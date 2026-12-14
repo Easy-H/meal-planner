@@ -62,7 +62,7 @@ export function usePlannerLogic() {
         }
     }
 
-    function handleAutoFill(config = autoConfigs, mode: GenerationMode = 'fill') {
+    function handleGenerate(config: AutoConfigs, mode: GenerationMode) {
         setNotice('');
         const generated = generatePlan(config, plan, foods, prices, mode);
         if (generated.error !== undefined) {
@@ -102,11 +102,10 @@ export function usePlannerLogic() {
         persist({ ...plan, [date]: meals }, { ...autoConfigs, lockedDates: [...lockedDates, date] });
     }
 
-    function handleReset(scope: 'period' | 'all') {
-        if (scope === 'period' && !endDate) return;
-        const range = scope === 'period' && endDate ? { start: startDate, end: endDate } : undefined;
-        const { next, days, meals } = preparePlanClear(plan, lockedDates, range);
-        const label = range ? `${range.start} ~ ${range.end}` : '전체 날짜(선택 기간 밖 포함)';
+    function handleClearPeriod() {
+        if (!endDate) return;
+        const { next, days, meals } = preparePlanClear(plan, lockedDates, { start: startDate, end: endDate });
+        const label = `${startDate} ~ ${endDate}`;
         if (confirm(`${label}의 잠금 해제 식단을 삭제하시겠습니까?\n삭제 대상은 ${days}일, 끼니 ${meals}개입니다.`) && meals && persist(next)) {
             setNotice(`${days}일의 끼니 ${meals}개를 삭제했습니다.`);
         }
@@ -132,8 +131,8 @@ export function usePlannerLogic() {
                 setNotice('생성 설정을 저장했습니다.');
             }
         },
-        toggleLock, handleReset, isConfigOpen, setIsConfigOpen, selectorConfig, setSelectorConfig,
-        viewMode, setViewMode, autoConfigs, handleSaveManualMeal, handleAutoFill, handleGetSingleAutoMeal,
+        toggleLock, handleClearPeriod, isConfigOpen, setIsConfigOpen, selectorConfig, setSelectorConfig,
+        viewMode, setViewMode, autoConfigs, handleSaveManualMeal, handleGenerate, handleGetSingleAutoMeal,
         handleExportExcel, handleClearSlot,
         currentMeal: selectorConfig ? plan[selectorConfig.date]?.[selectorConfig.index] : null
     };

@@ -3,6 +3,22 @@
     gap: var(--space-3);
 }
 
+.planner-controls,
+.planner-view-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.planner-controls {
+    justify-content: space-between;
+}
+
+.planner-view-controls {
+    min-width: 0;
+}
+
 .planner-actions {
     display: flex;
     flex-wrap: wrap;
@@ -131,12 +147,4 @@
     .calendar-view { gap: var(--space-2); }
     .calendar-view .day-editor { display: grid; padding: var(--space-2); }
     .calendar-view .calendar-day:not(.crowded) .day-summary { display: none; }
-}
-
-.planner-more { align-self: start; }
-.planner-more summary {
-    display: list-item;
-    cursor: pointer;
-    min-height: var(--control-size);
-    padding: var(--space-2);
 }

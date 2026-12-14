@@ -15,7 +15,7 @@ export default function PeriodPicker({ id, label, startDate, endDate, onCommit }
     const [draftStart, setDraftStart] = useState<Date | null>(null);
     return (
         <div className="form-group period-picker">
-            <label htmlFor={id}>{label}</label>
+            <label className="visually-hidden" htmlFor={id}>{label}</label>
             <DatePicker id={id} selectsRange startDate={draftStart ?? (endDate ? localDate(startDate) : null)}
                 endDate={draftStart || !endDate ? null : localDate(endDate)}
                 ariaDescribedBy={draftStart ? id + '-hint' : undefined}

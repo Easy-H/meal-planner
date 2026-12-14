@@ -29,7 +29,7 @@ export default function GeneratorConfigModal({ initialConfig, foods, ingredients
     }
 
     return (
-        <Dialog title="식단 생성 설정" className="planner-settings" onClose={onClose}>
+        <Dialog title="식단 생성" className="planner-settings" onClose={onClose}>
             <div className="planner-settings-row">
                 <label>시작 날짜 <input type="date" value={config.startDate}
                     onChange={event => { if (event.target.value) setConfig({ ...config, startDate: event.target.value }); }} /></label>
