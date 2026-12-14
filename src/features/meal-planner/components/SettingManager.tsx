@@ -10,7 +10,7 @@ const SettingManager: React.FC = () => {
     };
 
     return (
-        <div className="setting-manager card">
+        <div className="setting-manager page-section">
             <h2>⚙️ 앱 환경 설정</h2>
             
             <div className="form-group" style={{ marginBottom: '20px' }}>
