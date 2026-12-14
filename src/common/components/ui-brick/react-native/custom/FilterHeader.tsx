@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import FilterButton from './FilterButton';
-import vars from '../../vars';
 
 export interface FilterTab {
     label: string;
@@ -50,8 +49,6 @@ const FilterHeader = ({
                 <select
                     value={sortBy}
                     onChange={e => setSortBy(e.target.value)}
-                    className="select-basic"
-                    style={localStyles.select}
                 >
                     {sortOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -79,16 +76,6 @@ const localStyles = StyleSheet.create({
         flexGrow: 1,
         flexDirection: 'row',
         gap: 8,
-    },
-    select: {
-        padding: 8,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderStyle: 'solid',
-        borderColor: vars.surface,
-        backgroundColor: vars.box,
-        color: vars.text,
-        fontSize: 12,
     },
 });
 

@@ -10,6 +10,17 @@ button, input, select, textarea {
     transition: background-color 150ms, border-color 150ms, color 150ms;
 }
 
+@media (forced-colors: none) {
+    select:not([multiple]):is(:not([size]), [size="1"]) {
+        appearance: none;
+        padding-inline-end: calc(var(--space-3) * 2 + 12px);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%23526358' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-position: right var(--space-3) center;
+        background-repeat: no-repeat;
+        background-size: 12px 8px;
+    }
+}
+
 button {
     display: inline-flex;
     align-items: center;
@@ -58,7 +69,7 @@ button:not(:disabled):active { background-color: var(--color-border); }
 
 button:disabled, input:disabled, select:disabled, textarea:disabled {
     color: var(--color-disabled);
-    background: var(--color-disabled-surface);
+    background-color: var(--color-disabled-surface);
     cursor: default;
     opacity: 1;
 }
