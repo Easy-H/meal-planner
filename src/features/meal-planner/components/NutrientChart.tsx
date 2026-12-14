@@ -1,39 +1,39 @@
-import React from 'react';
-
 interface NutritionData {
     carbs?: number;
     protein?: number;
     fat?: number;
 }
 
-interface NutrientChartProps {
-    nutrition: NutritionData;
-}
-
-const NutrientChart: React.FC<NutrientChartProps> = ({ nutrition }) => {
+export default function NutrientChart({ nutrition }: { nutrition: NutritionData }) {
     const { carbs = 0, protein = 0, fat = 0 } = nutrition;
     const total = carbs + protein + fat;
-
-    if (total === 0) return null;
-
-    const pCarbs = (carbs / total) * 100;
-    const pProtein = (protein / total) * 100;
-    const pFat = (fat / total) * 100;
+    const nutrients = [
+        { key: 'carbs', label: '탄수화물', weight: carbs },
+        { key: 'protein', label: '단백질', weight: protein },
+        { key: 'fat', label: '지방', weight: fat }
+    ];
 
     return (
-        <div className="nutrient-summary">
-            <div className="nutrient-bars">
-                <div className="n-bar carbs" style={{ width: `${pCarbs}%` }}></div>
-                <div className="n-bar protein" style={{ width: `${pProtein}%` }}></div>
-                <div className="n-bar fat" style={{ width: `${pFat}%` }}></div>
-            </div>
-            <div className="nutrient-labels">
-                <span title="탄수화물">탄 {Math.round(pCarbs)}%</span>
-                <span title="단백질">단 {Math.round(pProtein)}%</span>
-                <span title="지방">지 {Math.round(pFat)}%</span>
-            </div>
-        </div>
+        <figure className="nutrient-summary">
+            <figcaption>3대 영양소 중량 비율</figcaption>
+            {total === 0 ? (
+                <p>영양소 합계가 0g으로 표시할 비율이 없습니다.</p>
+            ) : (
+                <>
+                    <div className="nutrient-bars" aria-hidden="true">
+                        {nutrients.filter(item => item.weight > 0).map(item => (
+                            <span key={item.key} className={`n-bar ${item.key}`} style={{ width: `${item.weight / total * 100}%` }} />
+                        ))}
+                    </div>
+                    <ul className="nutrient-labels">
+                        {nutrients.map(item => (
+                            <li key={item.key}><span aria-hidden="true" className={`n-bar ${item.key}`} />
+                                {item.label} {Math.round(item.weight / total * 100)}%
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+        </figure>
     );
-};
-
-export default NutrientChart;
+}
