@@ -1,4 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
+import IconButton from '../../../common/components/IconButton';
 import Dialog from '../../../common/components/Dialog';
 import type { Food } from '../api/types';
 import type { Recipe } from '../api/LocalRecipe';
@@ -82,7 +84,7 @@ export default function RecipeFormModal({ recipe, initialName = '', onSave, onCl
                 <section className="form-fields">
                     <div className="section-header">
                         <h3>스타일 태그</h3>
-                        <button type="button" className="secondary-btn" onClick={() => setStyles([...styles, ''])}>스타일 추가</button>
+                        <IconButton label="스타일 추가" onClick={() => setStyles([...styles, ''])}><Plus aria-hidden="true" /></IconButton>
                     </div>
                     {styles.map((style, index) => (
                         <div key={index} className="form-row">
@@ -97,7 +99,7 @@ export default function RecipeFormModal({ recipe, initialName = '', onSave, onCl
                 <section className="form-fields">
                     <div className="section-header">
                         <h3>재료 구성</h3>
-                        <button type="button" className="secondary-btn" onClick={() => setRows([...rows, { name: '', weight: '' }])}>재료 추가</button>
+                        <IconButton label="재료 추가" onClick={() => setRows([...rows, { name: '', weight: '' }])}><Plus aria-hidden="true" /></IconButton>
                     </div>
                     {rows.map((row, index) => {
                         const error = submitted ? ingredientError(row) : '';

@@ -1,4 +1,5 @@
 import { Plus, X } from 'lucide-react';
+import IconButton from '../../../common/components/IconButton';
 import type { Meal } from '../api/types';
 
 interface MealSlotProps {
@@ -35,11 +36,11 @@ function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
                         </button>
                     )}
                     {filled && onRemove && (
-                        <button type="button" className="danger-btn meal-remove" aria-label={`${title} 제거`}
+                        <IconButton label={`${title} 제거`}
                             onClick={event => {
                                 event.currentTarget.parentElement?.querySelector('button')?.focus();
                                 onRemove();
-                            }}><X aria-hidden="true" /></button>
+                            }}><X aria-hidden="true" /></IconButton>
                     )}
                 </div>
             )}

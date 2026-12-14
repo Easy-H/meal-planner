@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Download, Settings2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
 import CalendarView from '../features/meal-planner/components/CalendarView';
@@ -31,9 +31,9 @@ function PlannerPage() {
                 <div className="planner-actions">
                     <button className="primary-btn" onClick={() => planner.handleAutoFill()}>빈 슬롯 채우기</button>
                     <button className="secondary-btn" onClick={planner.handleExportExcel} disabled={planner.exporting || !endDate} aria-busy={planner.exporting}>
-                        <Download size={16} /> {planner.exporting ? 'Excel 내보내는 중…' : 'Excel 내보내기'}
+                        <Download aria-hidden="true" /> {planner.exporting ? 'Excel 내보내는 중…' : 'Excel 내보내기'}
                     </button>
-                    <button className="secondary-btn" onClick={() => { planner.clearFeedback(); planner.setIsConfigOpen(true); }}>생성 설정</button>
+                    <button className="secondary-btn" onClick={() => { planner.clearFeedback(); planner.setIsConfigOpen(true); }}><Settings2 aria-hidden="true" /> 생성 설정</button>
                     <button className="danger-btn" disabled={!endDate} onClick={() => planner.handleReset('period')}>선택 기간 비우기</button>
                     <details className="planner-more">
                         <summary>더 보기</summary>

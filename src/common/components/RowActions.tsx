@@ -1,4 +1,5 @@
 import { Edit2, Trash2 } from 'lucide-react';
+import IconButton from './IconButton';
 
 interface Props {
     name: string;
@@ -9,12 +10,12 @@ interface Props {
 export default function RowActions({ name, onEdit, onDelete }: Props) {
     return (
         <div className="row-actions">
-            <button type="button" className="text-btn" aria-label={`${name} 수정`} onClick={onEdit}>
+            <IconButton label={`${name} 수정`} onClick={onEdit}>
                 <Edit2 aria-hidden="true" />
-            </button>
-            <button type="button" className="danger-btn" aria-label={`${name} 삭제`} onClick={onDelete}>
+            </IconButton>
+            <IconButton label={`${name} 삭제`} onClick={onDelete}>
                 <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
         </div>
     );
 }

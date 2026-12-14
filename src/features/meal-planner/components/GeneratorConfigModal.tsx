@@ -1,3 +1,5 @@
+import { Copy, Plus, Trash2 } from 'lucide-react';
+import IconButton from '../../../common/components/IconButton';
 import Dialog from '../../../common/components/Dialog';
 import { useState } from 'react';
 import { categories } from '../api/template';
@@ -39,10 +41,10 @@ export default function GeneratorConfigModal({ initialConfig, foods, ingredients
                     onChange={event => setConfig({ ...config, templateIndex: Number(event.target.value) })}>
                     {config.templates.map((item, index) => <option key={index} value={index}>{item.name}</option>)}
                 </select></label>
-                <button type="button" className="secondary-btn" onClick={() => setConfig({
+                <IconButton label="템플릿 복제" onClick={() => setConfig({
                     ...config, templateIndex: config.templates.length,
                     templates: [...config.templates, { ...template, name: `템플릿 ${config.templates.length + 1}` }]
-                })}>템플릿 복제</button>
+                })}><Copy aria-hidden="true" /></IconButton>
             </div>
             <TemplateEditor template={template} foods={foods} onChange={updateTemplate} />
             <fieldset>
@@ -54,6 +56,12 @@ export default function GeneratorConfigModal({ initialConfig, foods, ingredients
                 <datalist id="planner-ingredients">
                     {ingredients.map(name => <option key={name} value={name} />)}
                 </datalist>
+                <div className="section-header">
+                    <h3>재료 간격 규칙</h3>
+                    <IconButton label="재료 간격 규칙 추가" onClick={() => setConfig({
+                        ...config, rules: [...config.rules, { ingredient: '', category: '메인반찬', interval: 1 }]
+                    })}><Plus aria-hidden="true" /></IconButton>
+                </div>
                 {config.rules.map((rule, index) => {
                     const update = (patch: Partial<typeof rule>) => setConfig({
                         ...config, rules: config.rules.map((item, i) => i === index ? { ...item, ...patch } : item)
@@ -74,15 +82,12 @@ export default function GeneratorConfigModal({ initialConfig, foods, ingredients
                             </select></label>
                             <label>금지 간격 (끼니) <input type="number" min={1} value={rule.interval}
                                 onChange={event => update({ interval: Math.max(1, Math.trunc(Number(event.target.value))) })} /></label>
-                            <button type="button" className="secondary-btn" onClick={() => setConfig({
+                            <IconButton label={`${index + 1}번 재료 간격 규칙 삭제`} onClick={() => setConfig({
                                 ...config, rules: config.rules.filter((_, i) => i !== index)
-                            })}>규칙 삭제</button>
+                            })}><Trash2 aria-hidden="true" /></IconButton>
                         </div>
                     );
                 })}
-                <button type="button" className="secondary-btn" onClick={() => setConfig({
-                    ...config, rules: [...config.rules, { ingredient: '', category: '메인반찬', interval: 1 }]
-                })}>재료 간격 규칙 추가</button>
             </fieldset>
             <PreferenceEditor config={config} onChange={setConfig} />
             <label>생성 방식 <select value={mode} onChange={event => setMode(event.target.value as GenerationMode)}>
