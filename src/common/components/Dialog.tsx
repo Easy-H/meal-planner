@@ -46,7 +46,7 @@ export default function Dialog({ title, className = '', onClose, children }: Dia
     }
 
     return (
-        <dialog ref={dialogRef} className={`modal-content card ${className}`} aria-labelledby={titleId}
+        <dialog ref={dialogRef} className={`modal-content ${className}`} aria-labelledby={titleId}
             onKeyDown={wrapTab} onCancel={event => { event.preventDefault(); onClose(); }}>
             <header className="dialog-heading">
                 <h2 id={titleId}>{title}</h2>

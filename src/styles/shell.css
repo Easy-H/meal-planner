@@ -48,17 +48,33 @@ html {
 }
 
 .tab-nav a[aria-current="page"] { font-weight: 700; }
-.page-container { display: grid; gap: var(--space-5); }
-.page-heading { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-
-@media (max-width: 767px) {
-    .page-heading { flex-basis: 100%; }
+.page-container {
+    display: grid;
+    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr);
 }
+
+.page-content, .page-section { min-width: 0; }
+
+.page-section {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.page-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.page-heading svg { flex: none; }
 
 @media (min-width: 768px) {
     html { scroll-padding-block-end: 8px; }
     .app-container { --gutter: var(--space-5); }
     .app-container main { padding-block: var(--space-5); }
+    .page-container { gap: var(--space-6); }
 
     .tab-nav {
         position: static;
