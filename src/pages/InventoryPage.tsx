@@ -86,7 +86,7 @@ function InventoryPage() {
 
     return (
         <div className="page-container">
-            <div className="card list-toolbar">
+            <header className="list-toolbar">
                 <div className="page-heading"><Database aria-hidden="true" /><h1>식재료 사전</h1></div>
                 <label className="form-group">식재료 검색
                     <input ref={searchInput} type="search" value={searchTerm}
@@ -99,8 +99,8 @@ function InventoryPage() {
                 {dirty && <p className="toolbar-feedback" role="status">저장하지 않은 변경사항이 있습니다.</p>}
                 {notice && <p className="toolbar-feedback" role="status">{notice}</p>}
                 {error && <p className="toolbar-feedback" role="alert">{error}</p>}
-            </div>
-            <div className="card">
+            </header>
+            <div className="page-content">
                 {filtered.length > 0 ? (
                     <DataTable mobileDetailsLabel="영양 정보" label="식재료 목록" data={filtered} columns={columns} rowKey={item => item.name} />
                 ) : (

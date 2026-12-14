@@ -36,7 +36,7 @@ export default function RecipeManager({ foods, notice, error, onEdit, onDelete, 
 
     return (
         <>
-            <div className="card list-toolbar">
+            <header className="list-toolbar">
                 <div className="page-heading"><ChefHat aria-hidden="true" /><h1>레시피 사전</h1></div>
                 <label className="form-group">레시피 검색
                     <input ref={searchInput} type="search" placeholder="요리명, 카테고리 또는 재료"
@@ -57,8 +57,8 @@ export default function RecipeManager({ foods, notice, error, onEdit, onDelete, 
                 <button data-dialog-return className="primary-btn" onClick={() => onAdd(searchTerm)}><Plus /> 레시피 추가</button>
                 {notice && <p className="toolbar-feedback" role="status">{notice}</p>}
                 {error && <p className="toolbar-feedback" role="alert">{error}</p>}
-            </div>
-            <div className="card">
+            </header>
+            <div className="page-content">
                 {filteredFoods.length > 0 ? (
                     <DataTable mobileDetailsLabel="포함 재료" label="레시피 목록" data={filteredFoods} columns={columns} rowKey={food => food.id} />
                 ) : (

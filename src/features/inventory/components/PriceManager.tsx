@@ -47,7 +47,7 @@ function PriceManager({ prices, setPrices }: PriceManagerProps) {
     ];
 
     return (
-        <div className="card">
+        <div className="page-section">
             <h2>💰 재료 원가 관리 (100g 기준)</h2>
             <div className="price-input-row">
                 <input placeholder="재료명" value={newItem.name} onChange={e => setNewItem({...newItem, name: e.target.value})} />
