@@ -1,21 +1,13 @@
-import { IngredientPrices } from './types';
+import { isRecord, localData, nonnegative } from '../../../common/api/localData';
+import type { IngredientPrices } from './types';
 
-const PRICE_KEY = 'mp_prices';
+const prices = localData('mp_prices', (value): value is IngredientPrices =>
+    isRecord(value) && Object.values(value).every(entry => nonnegative(entry) ||
+        (isRecord(entry) && nonnegative(entry.purchasePrice) &&
+            nonnegative(entry.purchaseWeight) && entry.purchaseWeight > 0 &&
+            [entry.carbs, entry.protein, entry.fat].every(value => value === undefined || nonnegative(value)))));
 
 export const priceService = {
-    getPrices: (): IngredientPrices => {
-        const data = localStorage.getItem(PRICE_KEY);
-        if (data) {
-            try {
-                return JSON.parse(data);
-            } catch (e) {
-                console.error('Failed to parse prices from localStorage', e);
-            }
-        }
-        // 기본값 반환
-        return { "쌀": 300 };
-    },
-    savePrices: (prices: IngredientPrices): void => {
-        localStorage.setItem(PRICE_KEY, JSON.stringify(prices));
-    }
+    getPrices: () => prices.read({ 쌀: 300 }),
+    savePrices: prices.write
 };

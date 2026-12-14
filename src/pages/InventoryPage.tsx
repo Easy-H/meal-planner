@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { priceService } from '../features/inventory/api/priceService';
 import { Database, Plus, Search, Save, Trash2, Edit2 } from 'lucide-react';
 import * as Hangul from 'hangul-js';
@@ -6,14 +6,10 @@ import IngredientFormModal from '../features/inventory/components/IngredientForm
 import { Ingredient, IngredientPrices } from '../features/inventory/api/types';
 
 function InventoryPage() {
-  const [prices, setPrices] = useState<IngredientPrices>({});
+  const [prices, setPrices] = useState(priceService.getPrices);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null);
-
-  useEffect(() => {
-    setPrices(priceService.getPrices());
-  }, []);
 
   // 가격 정보가 있는 모든 재료 리스트
   const allIngredients = useMemo(() => Object.keys(prices).sort(), [prices]);
@@ -22,7 +18,7 @@ function InventoryPage() {
     const { name, ...details } = data;
     
     setPrices(prev => {
-      const next: any = { ...prev };
+      const next: IngredientPrices = { ...prev };
       // 이름을 변경한 경우 이전 키 삭제
       if (oldName && oldName !== name) {
         delete next[oldName];
@@ -51,7 +47,11 @@ function InventoryPage() {
   };
 
   const openEditModal = (name: string) => {
-    setEditingIngredient({ name, ...(prices[name] as any) });
+    const entry = prices[name];
+    const details = typeof entry === 'number'
+      ? { purchasePrice: entry, purchaseWeight: 100, carbs: 0, protein: 0, fat: 0 }
+      : entry;
+    setEditingIngredient({ name, ...details });
     setIsModalOpen(true);
   };
 

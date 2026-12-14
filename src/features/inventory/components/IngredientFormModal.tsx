@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Save } from 'lucide-react';
 import { Ingredient } from '../api/types';
 
@@ -9,27 +9,14 @@ interface Props {
 }
 
 function IngredientFormModal({ ingredient, onSave, onClose }: Props) {
-    const [formData, setFormData] = useState<Ingredient>({
-        name: '',
-        purchasePrice: 0,
-        purchaseWeight: 100,
-        carbs: 0,
-        protein: 0,
-        fat: 0
-    });
-
-    useEffect(() => {
-        if (ingredient) {
-            setFormData({
-                name: ingredient.name,
-                purchasePrice: ingredient.purchasePrice || 0,
-                purchaseWeight: ingredient.purchaseWeight || 100,
-                carbs: ingredient.carbs || 0,
-                protein: ingredient.protein || 0,
-                fat: ingredient.fat || 0
-            });
-        }
-    }, [ingredient]);
+    const [formData, setFormData] = useState<Ingredient>(() => ({
+        name: ingredient?.name ?? '',
+        purchasePrice: ingredient?.purchasePrice ?? 0,
+        purchaseWeight: ingredient?.purchaseWeight ?? 100,
+        carbs: ingredient?.carbs ?? 0,
+        protein: ingredient?.protein ?? 0,
+        fat: ingredient?.fat ?? 0
+    }));
 
     const handleChange = (field: keyof Ingredient, value: string) => {
         setFormData(prev => ({ ...prev, [field]: field === 'name' ? value : Number(value) || 0 }));
@@ -65,11 +52,11 @@ function IngredientFormModal({ ingredient, onSave, onClose }: Props) {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <label style={{ width: '100px', fontSize: '0.85rem' }}>구매 가격 (₩)</label>
-                                <input type="number" value={formData.purchasePrice} onChange={e => handleChange('purchasePrice', e.target.value)} style={{ flex: 1 }} />
+                                <input type="number" min="0" step="any" required value={formData.purchasePrice} onChange={e => handleChange('purchasePrice', e.target.value)} style={{ flex: 1 }} />
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <label style={{ width: '100px', fontSize: '0.85rem' }}>구매 중량 (g)</label>
-                                <input type="number" value={formData.purchaseWeight} onChange={e => handleChange('purchaseWeight', e.target.value)} style={{ flex: 1 }} />
+                                <input type="number" min="0.01" step="any" required value={formData.purchaseWeight} onChange={e => handleChange('purchaseWeight', e.target.value)} style={{ flex: 1 }} />
                             </div>
                         </div>
                     </div>
@@ -81,15 +68,15 @@ function IngredientFormModal({ ingredient, onSave, onClose }: Props) {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <label style={{ width: '100px', fontSize: '0.8rem' }}>탄수화물 (g)</label>
-                                <input type="number" value={formData.carbs} onChange={e => handleChange('carbs', e.target.value)} style={{ flex: 1 }} />
+                                <input type="number" min="0" step="any" required value={formData.carbs} onChange={e => handleChange('carbs', e.target.value)} style={{ flex: 1 }} />
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <label style={{ width: '100px', fontSize: '0.8rem' }}>지방 (g)</label>
-                                <input type="number" value={formData.fat} onChange={e => handleChange('fat', e.target.value)} style={{ flex: 1 }} />
+                                <input type="number" min="0" step="any" required value={formData.fat} onChange={e => handleChange('fat', e.target.value)} style={{ flex: 1 }} />
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <label style={{ width: '100px', fontSize: '0.8rem' }}>단백질 (g)</label>
-                                <input type="number" value={formData.protein} onChange={e => handleChange('protein', e.target.value)} style={{ flex: 1 }} />
+                                <input type="number" min="0" step="any" required value={formData.protein} onChange={e => handleChange('protein', e.target.value)} style={{ flex: 1 }} />
                             </div>
                         </div>
                     </div>

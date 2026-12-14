@@ -1,48 +1,102 @@
-import React, { useState } from 'react';
-import { AutoConfigs } from '../api/types';
+import { useState } from 'react';
+import { categories } from '../api/template';
+import type { AutoConfigs, Food, GenerationMode, Template } from '../api/types';
+import { PreferenceEditor } from './PreferenceEditor';
+import { TemplateEditor } from './TemplateEditor';
 
-interface GeneratorConfigModalProps {
-    initialConfig: AutoConfigs; // AutoConfigs 타입으로 변경
-    onGenerate: (config: AutoConfigs) => void; // AutoConfigs 타입으로 변경
+interface Props {
+    initialConfig: AutoConfigs;
+    foods: Food[];
+    ingredients: string[];
+    error: string;
+    onGenerate: (config: AutoConfigs, mode: GenerationMode) => void;
+    onSave: (config: AutoConfigs) => void;
     onClose: () => void;
 }
 
-const GeneratorConfigModal: React.FC<GeneratorConfigModalProps> = ({ initialConfig, onGenerate, onClose }) => {
-    const [config, setConfig] = useState<AutoConfigs>(initialConfig); // AutoConfigs 타입으로 변경
+export default function GeneratorConfigModal({ initialConfig, foods, ingredients, error, onGenerate, onSave, onClose }: Props) {
+    const [config, setConfig] = useState(initialConfig);
+    const [mode, setMode] = useState<GenerationMode>('fill');
+    const template = config.templates[config.templateIndex];
+    const available = [...new Set([...categories, ...foods.map(food => food.category)])];
+    const valid = Boolean(template.name.trim()) && config.rules.every(rule => rule.ingredient.trim());
+
+    function updateTemplate(updated: Template) {
+        setConfig({ ...config, templates: config.templates.map((item, index) => index === config.templateIndex ? updated : item) });
+    }
 
     return (
         <div className="modal-overlay">
-            <div className="modal-content card">
-                <h2>식단 생성 설정</h2>
-                
-                <div className="form-group">
-                    <label>시작 날짜</label>
-                    <input type="date" value={config.startDate || ''} onChange={e => setConfig({...config, startDate: e.target.value})} />
+            <div className="modal-content card planner-settings" role="dialog" aria-modal="true" aria-labelledby="planner-settings-title">
+                <h2 id="planner-settings-title">식단 생성 설정</h2>
+                <div className="planner-settings-row">
+                    <label>시작 날짜 <input type="date" value={config.startDate}
+                        onChange={event => { if (event.target.value) setConfig({ ...config, startDate: event.target.value }); }} /></label>
+                    <label>종료 날짜 <input type="date" value={config.endDate ?? ''}
+                        onChange={event => setConfig({ ...config, endDate: event.target.value || null })} /></label>
                 </div>
-
-                <div className="form-group">
-                    <label>종료 날짜</label>
-                    <input type="date" value={config.endDate || ''} onChange={e => setConfig({...config, endDate: e.target.value})} />
+                <div className="planner-settings-row">
+                    <label>저장할 템플릿 <select value={config.templateIndex}
+                        onChange={event => setConfig({ ...config, templateIndex: Number(event.target.value) })}>
+                        {config.templates.map((item, index) => <option key={index} value={index}>{item.name}</option>)}
+                    </select></label>
+                    <button type="button" className="secondary-btn" onClick={() => setConfig({
+                        ...config, templateIndex: config.templates.length,
+                        templates: [...config.templates, { ...template, name: `템플릿 ${config.templates.length + 1}` }]
+                    })}>템플릿 복제</button>
                 </div>
-
-                <div className="form-group">
-                    <label>하루 식사 횟수</label>
-                    <input 
-                        type="number" 
-                        value={config.mealsPerDay || 0} // number 타입이 아닐 경우를 대비해 0으로 폴백
-                        onChange={e => setConfig({...config, mealsPerDay: Number(e.target.value)})} 
-                    />
-                </div>
-
-                <div className="modal-actions" style={{ marginTop: '20px' }}>
+                <TemplateEditor template={template} foods={foods} onChange={updateTemplate} />
+                <fieldset>
+                    <legend>필수 조건</legend>
+                    <label>기간 총예산 (원) <input type="number" min={0} value={config.budget}
+                        onChange={event => setConfig({ ...config, budget: Math.max(0, Number(event.target.value)) })} /></label>
+                    <p>날짜 잠금은 캘린더에서 설정합니다.</p>
+                    <p>재료 간격은 편성 슬롯으로 셉니다. 빈 슬롯은 세고 0끼인 날짜는 건너뜁니다.</p>
+                    <datalist id="planner-ingredients">
+                        {ingredients.map(name => <option key={name} value={name} />)}
+                    </datalist>
+                    {config.rules.map((rule, index) => {
+                        const update = (patch: Partial<typeof rule>) => setConfig({
+                            ...config, rules: config.rules.map((item, i) => i === index ? { ...item, ...patch } : item)
+                        });
+                        return (
+                            <div key={index} className="planner-settings-row">
+                                <label>연속 금지 재료 <input list="planner-ingredients" value={rule.ingredient}
+                                    onChange={event => update({ ingredient: event.target.value })} /></label>
+                                <label>적용 카테고리 <select value={rule.category}
+                                    onChange={event => update({ category: event.target.value })}>
+                                    <option value="">전체 카테고리</option>
+                                    {[...new Set([...available, rule.category].filter(Boolean))].map(category =>
+                                        <option key={category}>{category}</option>)}
+                                </select></label>
+                                <label>금지 간격 (끼니) <input type="number" min={1} value={rule.interval}
+                                    onChange={event => update({ interval: Math.max(1, Math.trunc(Number(event.target.value))) })} /></label>
+                                <button type="button" className="secondary-btn" onClick={() => setConfig({
+                                    ...config, rules: config.rules.filter((_, i) => i !== index)
+                                })}>규칙 삭제</button>
+                            </div>
+                        );
+                    })}
+                    <button type="button" className="secondary-btn" onClick={() => setConfig({
+                        ...config, rules: [...config.rules, { ingredient: '', category: '메인반찬', interval: 1 }]
+                    })}>재료 간격 규칙 추가</button>
+                </fieldset>
+                <PreferenceEditor config={config} onChange={setConfig} />
+                <label>생성 방식 <select value={mode} onChange={event => setMode(event.target.value as GenerationMode)}>
+                    <option value="fill">빈 슬롯 채우기</option>
+                    <option value="regenerate">잠금이 없는 날짜 재생성</option>
+                </select></label>
+                {error && <p role="alert">{error}</p>}
+                <div className="modal-actions">
                     <button className="secondary-btn" onClick={onClose}>취소</button>
-                    <button className="primary-btn" onClick={() => onGenerate(config)}>
-                        자동 식단 생성 시작
-                    </button>
+                    <button className="secondary-btn" disabled={!valid} onClick={() => onSave(clean(config))}>설정 저장</button>
+                    <button className="primary-btn" disabled={!valid} onClick={() => onGenerate(clean(config), mode)}>식단 생성</button>
                 </div>
             </div>
         </div>
     );
-};
+}
 
-export default GeneratorConfigModal;
+function clean(config: AutoConfigs): AutoConfigs {
+    return { ...config, rules: config.rules.map(rule => ({ ...rule, ingredient: rule.ingredient.trim() })) };
+}

@@ -1,14 +1,27 @@
-import { Food } from '../../recipes/api/types';
+import type { Food } from '../../recipes/api/types';
 
 export type { Food };
+
+export type MenuSlot = { category: string; recipeId?: string };
+export type Template = {
+    name: string;
+    mealsPerDay: number;
+    schedule: Record<number, number>;
+    menus: MenuSlot[][];
+};
+export type IngredientRule = { ingredient: string; category: string; interval: number };
+export type Preference = 'protein' | 'repetition';
+export type GenerationMode = 'fill' | 'regenerate';
 
 export interface AutoConfigs {
     budget: number;
     avoidRepetition: boolean;
-    minIngredientInterval: number;
-    mealsPerDay: number;
-    schedule: Record<number, number>;
-    categories: string[];
+    proteinTarget: number;
+    priorities: Preference[];
+    rules: IngredientRule[];
+    templates: Template[];
+    templateIndex: number;
+    lockedDates: string[];
     startDate: string;
     endDate: string | null;
 }
@@ -20,17 +33,6 @@ export interface Meal {
     nutrition: { carbs: number; protein: number; fat: number };
     totalCost?: number;
     error?: boolean;
-    reason?: string;
 }
 
 export type Plan = Record<string, (Meal | null)[]>;
-
-export interface MealPlannerConfig {
-    startDate: string;
-    endDate: string;
-    foods: Food[];
-    categories: string[];
-    schedule?: Record<number, number>;
-    mealsPerDay: number;
-    ingredientPrices: Record<string, any>;
-}

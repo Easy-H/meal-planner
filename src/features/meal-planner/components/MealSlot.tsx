@@ -4,7 +4,7 @@ import { Meal } from '../api/types';
 
 interface MealSlotProps {
     meal: Meal | null;
-    onOpenSelector: () => void;
+    onOpenSelector?: () => void;
     onRemove?: () => void;
 }
 
@@ -12,8 +12,8 @@ function MealSlot({ meal, onOpenSelector, onRemove }: MealSlotProps) {
     if (!meal || meal.error) {
         return (
             <div className="meal-slot empty" onClick={onOpenSelector}>
-                <Plus size={16} />
-                <span>추가</span>
+                {onOpenSelector && <Plus size={16} />}
+                <span>{onOpenSelector ? "추가" : "빈 끼니"}</span>
             </div>
         );
     }
@@ -22,7 +22,7 @@ function MealSlot({ meal, onOpenSelector, onRemove }: MealSlotProps) {
         <div className="meal-slot filled"
             onClick={(e: React.MouseEvent) => {
                 e.stopPropagation();
-                onOpenSelector();
+                onOpenSelector?.();
             }}>
             <div className="meal-item-list">
                 {
@@ -36,14 +36,14 @@ function MealSlot({ meal, onOpenSelector, onRemove }: MealSlotProps) {
                 }
             </div>
             <div className="meal-footer">
-                <span className="meal-price">₩{meal.totalCost?.toLocaleString()}</span>
+                <span className="meal-price">{meal.totalCost === undefined ? "가격 미등록" : `₩${meal.totalCost.toLocaleString()}`}</span>
             </div>
-            <button className="remove-btn" onClick={(e: React.MouseEvent) => {
+            {onRemove && <button className="remove-btn" onClick={(e: React.MouseEvent) => {
                 e.stopPropagation();
                 onRemove?.();
             }}>
                 <X size={12} />
-            </button>
+            </button>}
         </div>
     );
 }

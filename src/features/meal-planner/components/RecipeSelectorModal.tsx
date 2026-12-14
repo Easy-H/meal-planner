@@ -1,55 +1,57 @@
-import React, { useState } from 'react';
-import { Food, Meal } from '../api/types'; // Meal 타입 임포트
+import { useState } from 'react';
+import type { Food, Meal } from '../api/types';
 import { useSearch } from '../../../common/hooks/useSearch';
 
-interface RecipeSelectorModalProps {
+interface Props {
     foods: Food[];
-    currentMeal?: Meal | null; // currentMeal prop 추가
-    onSave: (selectedItems: Food[]) => void; // onSelect 대신 onSave 사용
-    onAutoGenerate: (currentSelection?: Food[]) => Food[] | null; // onAutoGenerate prop 추가
+    currentMeal?: Meal | null;
+    onSave: (items: Food[]) => void;
+    onAutoGenerate: (selection: Food[]) => Food[] | string | null;
     onClose: () => void;
 }
 
-const RecipeSelectorModal: React.FC<RecipeSelectorModalProps> = ({ foods, onSave, onClose }) => {
+export default function RecipeSelectorModal({ foods, currentMeal, onSave, onAutoGenerate, onClose }: Props) {
     const [keyword, setKeyword] = useState('');
-    
-    const { searchResult } = useSearch<Food>(
-        foods, 
-        keyword, 
-        [ (f) => f.name, (f) => f.category ]
-    );
+    const [selected, setSelected] = useState(currentMeal?.items ?? []);
+    const [error, setError] = useState('');
+    const { searchResult } = useSearch<Food>(foods, keyword, [food => food.name, food => food.category]);
+
+    function recommend() {
+        const result = onAutoGenerate(selected);
+        if (typeof result === 'string') setError(result);
+        else if (result) {
+            setSelected(result);
+            setError('');
+        }
+    }
 
     return (
         <div className="modal-overlay">
-            <div className="modal-content card" style={{ maxWidth: '500px', maxHeight: '80vh' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h2>음식 선택</h2>
-                    <button onClick={onClose}>&times;</button>
+            <div className="modal-content card" role="dialog" aria-modal="true" aria-labelledby="recipe-selector-title"
+                style={{ maxWidth: '500px', maxHeight: '80vh' }}>
+                <h2 id="recipe-selector-title">끼니 편집</h2>
+                <div className="planner-settings-row">
+                    <button className="secondary-btn" onClick={recommend}>끼니 추천</button>
+                    <button className="secondary-btn" onClick={onClose}>취소</button>
+                    <button className="primary-btn" disabled={!selected.length} onClick={() => onSave(selected)}>저장</button>
                 </div>
-
-                <input 
-                    type="text"
-                    placeholder="음식명 또는 카테고리 검색..."
-                    value={keyword}
-                    onChange={(e) => setKeyword(e.target.value)}
-                    style={{ width: '100%', padding: '10px', margin: '15px 0' }}
-                />
-
-                <div style={{ overflowY: 'auto', flex: 1 }}>
+                {error && <p role="alert">{error}</p>}
+                {selected.length > 0 && <ol>{selected.map((food, index) => (
+                    <li key={index}>{food.name} <button aria-label={food.name + ' 삭제'}
+                        onClick={() => setSelected(selected.filter((_, i) => i !== index))}>삭제</button></li>
+                ))}</ol>}
+                <input type="search" aria-label="레시피 검색" placeholder="음식명 또는 카테고리 검색"
+                    value={keyword} onChange={event => setKeyword(event.target.value)} />
+                <div style={{ overflowY: 'auto' }}>
                     {searchResult.map(food => (
-                        <div 
-                            key={food.name} 
-                            className="search-item"
-                            onClick={() => onSave([food])} // 수동 선택 시 배열로 전달
-                            style={{ padding: '12px', borderBottom: '1px solid #eee', cursor: 'pointer' }}
-                        >
-                            <strong>{food.name}</strong> <span style={{ color: '#888', fontSize: '0.8rem' }}>[{food.category}]</span>
-                        </div>
+                        <button key={food.id ?? food.name} type="button" className="search-item"
+                            onClick={() => { setSelected([...selected, food]); setError(''); }}
+                            style={{ display: 'block', width: '100%', textAlign: 'left' }}>
+                            {food.name} <span>[{food.category}]</span>
+                        </button>
                     ))}
                 </div>
             </div>
         </div>
     );
-};
-
-export default RecipeSelectorModal;
+}

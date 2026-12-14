@@ -1,153 +1,119 @@
-import { useEffect, useState } from 'react';
-import * as XLSX from 'xlsx';
+import { useState } from 'react';
+import { exportExcel } from '../api/excelExport';
 import { priceService } from '../../inventory/api/priceService';
-import { Recipe, LocalRecipe as recipeService } from '../../recipes/api/LocalRecipe';
-import { DynamicBudgetConstraint, IngredientIntervalConstraint, RepetitionPenaltyStrategy } from '../api/constraint';
-import { MealPlanner } from '../api/meal-planner';
-import { AutoConfigs, Food, Meal, MealPlannerConfig, Plan } from '../api/types';
-import { IngredientPrices } from '../../inventory/api/types';
+import { LocalRecipe } from '../../recipes/api/LocalRecipe';
+import { generatePlan } from '../api/meal-planner';
+import { readConfig, readPlan, saveConfig, savePlan } from '../api/plannerStorage';
+import { mealCount } from '../api/template';
+import { makeMeal } from '../api/mealMetrics';
+import type { AutoConfigs, Food, GenerationMode, Plan } from '../api/types';
 
-type SelectorConfig = {
-    date: string;
-    index: number;
-}
-
-type ExcelRow = {
-    "날짜": string;
-    [key: string]: string | number;
-}
+type Selector = { date: string; index: number };
 
 export function usePlannerLogic() {
-    const [foods, setFoods] = useState<Recipe[]>([]);
-    const [prices, setPrices] = useState<IngredientPrices>({});
-    const [autoConfigs, setAutoConfigs] = useState<AutoConfigs>(() => {
-        const saved = localStorage.getItem('mp_auto_configs');
-        if (saved) return JSON.parse(saved);
-        return {
-            budget: 100000,
-            avoidRepetition: true,
-            minIngredientInterval: 3,
-            mealsPerDay: 3,
-            schedule: { 0: 0, 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2 },
-            categories: ["주식", "국", "메인반찬", "밑반찬"],
-            startDate: '2026-03-24',
-            endDate: '2026-03-30'
-        };
-    });
+    const [foods] = useState(LocalRecipe.getRecipes);
+    const [prices] = useState(priceService.getPrices);
+    const [autoConfigs, setAutoConfigs] = useState(readConfig);
+    const [plan, setPlan] = useState(() => readPlan(prices));
+    const [isConfigOpen, setIsConfigOpen] = useState(false);
+    const [selectorConfig, setSelectorConfig] = useState<Selector | null>(null);
+    const [viewMode, setViewMode] = useState('grid');
+    const [error, setError] = useState('');
+    const [generationNotice, setGenerationNotice] = useState('');
+    const [exporting, setExporting] = useState(false);
+    const { startDate, endDate, lockedDates } = autoConfigs;
+    const template = autoConfigs.templates[autoConfigs.templateIndex];
 
-    const [plan, setPlan] = useState<Plan>(() => {
-        const saved = localStorage.getItem('mp_current_plan');
-        return saved ? JSON.parse(saved) : {};
-    });
+    function persist(nextPlan?: Plan, nextConfig?: AutoConfigs) {
+        try {
+            if (nextPlan) {
+                savePlan(nextPlan);
+                setPlan(nextPlan);
+            }
+            if (nextConfig) {
+                saveConfig(nextConfig);
+                setAutoConfigs(nextConfig);
+            }
+            setError('');
+            setGenerationNotice('');
+            return true;
+        } catch (failure) {
+            setError(failure instanceof Error ? failure.message : '식단 데이터를 저장할 수 없습니다.');
+            return false;
+        }
+    }
 
-    const [startDate, setStartDate] = useState<string>(autoConfigs.startDate);
-    const [endDate, setEndDate] = useState<string | null>(autoConfigs.endDate);
-    const [isConfigOpen, setIsConfigOpen] = useState<boolean>(false);
-    const [selectorConfig, setSelectorConfig] = useState<SelectorConfig | null>(null);
-    const [viewMode, setViewMode] = useState<string>('grid');
-
-    useEffect(() => {
-        setFoods(recipeService.getRecipes());
-        setPrices(priceService.getPrices());
-    }, []);
-
-    useEffect(() => {
-        localStorage.setItem('mp_current_plan', JSON.stringify(plan));
-    }, [plan]);
-
-    useEffect(() => {
-        localStorage.setItem('mp_auto_configs', JSON.stringify({ ...autoConfigs, startDate, endDate }));
-    }, [autoConfigs, startDate, endDate]);
-
-    const handleSaveManualMeal = (selectedItems: Food[]) => {
-        if (!selectorConfig) return;
+    function handleSaveManualMeal(items: Food[]) {
+        if (!selectorConfig || !items.length) return;
         const { date, index } = selectorConfig;
-        const totalCost = selectedItems.reduce((sum, item) => {
-            return sum + Object.entries(item.ingredients || {}).reduce((s, [n, w]) => {
-                const data = prices[n];
-                const cost = (typeof data === 'object') ? (w / (data.purchaseWeight || 100)) * data.purchasePrice : (data * w / 100);
-                return s + (cost || 0);
-            }, 0);
-        }, 0);
+        if (lockedDates.includes(date)) return;
+        const meals = Array.from({ length: Math.max(mealCount(template, date), plan[date]?.length ?? 0) },
+            (_, slot) => plan[date]?.[slot] ?? null);
+        meals[index] = makeMeal(items, prices);
+        if (persist({ ...plan, [date]: meals })) setSelectorConfig(null);
+    }
 
-        const newPlan = { ...plan };
-        if (!newPlan[date]) newPlan[date] = Array(autoConfigs.mealsPerDay).fill(null);
-        newPlan[date][index] = {
-            name: selectedItems.map(it => it.name).join(' + '),
-            items: selectedItems,
-            totalCost,
-            allIngredients: new Set(selectedItems.flatMap(it => Object.keys(it.ingredients || {}))),
-            nutrition: { carbs: 0, protein: 0, fat: 0 },
-            isFixed: true
-        } as Meal;
-        setPlan(newPlan);
-        setSelectorConfig(null);
-    };
-
-    const handleAutoFill = (configsFromModal?: AutoConfigs) => {
-        const currentConfigs = configsFromModal || autoConfigs;
-        const finalStart = currentConfigs.startDate || startDate;
-        const finalEnd = currentConfigs.endDate || endDate;
-        if (!finalStart || !finalEnd) return alert("시작일과 종료일을 모두 선택해주세요.");
-
-        const config: MealPlannerConfig = {
-            startDate: finalStart, endDate: finalEnd as string, foods,
-            ingredientPrices: prices, categories: currentConfigs.categories,
-            schedule: currentConfigs.schedule, mealsPerDay: currentConfigs.mealsPerDay,
-        };
-        const planner = new MealPlanner(config);
-        planner.addConstraints(new DynamicBudgetConstraint(Number(currentConfigs.budget)));
-        if (currentConfigs.avoidRepetition) planner.addConstraints(new RepetitionPenaltyStrategy(-5000));
-        if (currentConfigs.minIngredientInterval > 0) {
-            ["돼지고기", "소고기", "닭고기", "생선"].forEach(ing => {
-                planner.addConstraints(new IngredientIntervalConstraint(ing, currentConfigs.minIngredientInterval));
-            });
+    function handleAutoFill(config = autoConfigs, mode: GenerationMode = 'fill') {
+        setGenerationNotice('');
+        const generated = generatePlan(config, plan, foods, prices, mode);
+        if (generated.error !== undefined) {
+            setError(generated.error);
+            return;
         }
-        setPlan(planner.generate(plan));
-        setIsConfigOpen(false);
-    };
+        if (persist(generated.plan, config)) {
+            setIsConfigOpen(false);
+            if (generated.limited) setGenerationNotice('탐색 한도까지 확인한 조합 중 우선순위에 가장 잘 맞는 식단을 저장했습니다.');
+        }
+    }
 
-    const handleGetSingleAutoMeal = (currentSelection: Food[] = []): Food[] | null => {
+    function handleGetSingleAutoMeal(excluded: Food[]) {
         if (!selectorConfig) return null;
-        const config: MealPlannerConfig = {
-            startDate, endDate: endDate as string, foods, ingredientPrices: prices,
-            categories: autoConfigs.categories, schedule: autoConfigs.schedule, mealsPerDay: autoConfigs.mealsPerDay,
-        };
-        const planner = new MealPlanner(config);
-        planner.addConstraints(new DynamicBudgetConstraint(Number(autoConfigs.budget)));
-        planner.generate(plan);
-        const bestMeal = planner.findBestMeal(selectorConfig.date, selectorConfig.index, currentSelection.map(it => it.name));
-        if (bestMeal.error) { alert(bestMeal.reason); return null; }
-        return bestMeal.items;
-    };
+        const generated = generatePlan(autoConfigs, plan, foods, prices, 'fill', { ...selectorConfig, excluded });
+        if (generated.error !== undefined) return generated.error;
+        return generated.plan[selectorConfig.date][selectorConfig.index]?.items ?? null;
+    }
 
-    const handleExportExcel = () => {
-        const sortedDates = Object.keys(plan).sort();
-        const excelData: ExcelRow[] = sortedDates.map(date => {
-            const row: any = { "날짜": date };
-            plan[date].forEach((meal, idx) => { row[`식단 ${idx + 1}`] = meal ? meal.name : "-"; });
-            return row;
-        });
-        const worksheet = XLSX.utils.json_to_sheet(excelData);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "식단표");
-        XLSX.writeFile(workbook, `MealPlan_${startDate}_${endDate}.xlsx`);
-    };
+    function handleClearSlot(date: string, index: number) {
+        if (lockedDates.includes(date) || !plan[date]) return;
+        const meals = [...plan[date]];
+        meals[index] = null;
+        persist({ ...plan, [date]: meals });
+    }
 
-    const handleClearSlot = (date: string, index: number) => {
-        const newPlan = { ...plan };
-        if (newPlan[date]) {
-            newPlan[date] = newPlan[date].filter((_, i) => i !== index);
-            if (newPlan[date].length === 0) delete newPlan[date];
-            setPlan(newPlan);
+    function toggleLock(date: string) {
+        if (lockedDates.includes(date)) {
+            persist(undefined, { ...autoConfigs, lockedDates: lockedDates.filter(value => value !== date) });
+            return;
         }
-    };
+        const lastFilled = (plan[date]?.findLastIndex(Boolean) ?? -1) + 1;
+        const length = Math.max(mealCount(template, date), lastFilled);
+        const meals = Array.from({ length }, (_, index) => plan[date]?.[index] ?? null);
+        persist({ ...plan, [date]: meals }, { ...autoConfigs, lockedDates: [...lockedDates, date] });
+    }
+
+    function handleReset() {
+        if (confirm('잠금이 없는 날짜의 끼니를 모두 초기화하시겠습니까?')) {
+            persist(Object.fromEntries(Object.entries(plan).filter(([date]) => lockedDates.includes(date))));
+        }
+    }
+
+    async function handleExportExcel() {
+        setExporting(true);
+        try {
+            await exportExcel(plan, startDate, endDate);
+        } catch {
+            setError('엑셀 파일을 내보낼 수 없습니다. 다시 시도해 주세요.');
+        } finally {
+            setExporting(false);
+        }
+    }
 
     return {
-        foods, plan, setPlan, startDate, setStartDate, endDate, setEndDate,
-        isConfigOpen, setIsConfigOpen, selectorConfig, setSelectorConfig,
-        viewMode, setViewMode, autoConfigs, setAutoConfigs,
-        handleSaveManualMeal, handleAutoFill, handleGetSingleAutoMeal,
+        foods, prices, plan, startDate, endDate, template, lockedDates, error, exporting, generationNotice,
+        setDates: (start: string, end: string | null) => persist(undefined, { ...autoConfigs, startDate: start, endDate: end }),
+        saveSettings: (config: AutoConfigs) => { if (persist(undefined, config)) setIsConfigOpen(false); },
+        toggleLock, handleReset, isConfigOpen, setIsConfigOpen, selectorConfig, setSelectorConfig,
+        viewMode, setViewMode, autoConfigs, handleSaveManualMeal, handleAutoFill, handleGetSingleAutoMeal,
         handleExportExcel, handleClearSlot,
         currentMeal: selectorConfig ? plan[selectorConfig.date]?.[selectorConfig.index] : null
     };

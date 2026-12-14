@@ -1,225 +1,190 @@
-import { ConstraintStrategy, StrategyContext } from './constraint';
-import { Food, Meal, Plan, MealPlannerConfig } from './types';
+import type { IngredientPrices } from '../../inventory/api/types';
+import { checkMeal, exceedsBudget, findIntervalConflict, positionLabel } from './constraint';
+import type { CheckedMeal, Position } from './constraint';
+import { dateRange } from './dates';
+import { candidatePools, mealCandidates } from './mealCandidates';
+import { compareScores, makeScorer } from './preferences';
+import { makeMeal, mealMetrics } from './mealMetrics';
+import { matchesFixedMenus, matchesRecipe, mealCount, menuSlots } from './template';
+import type { AutoConfigs, Food, GenerationMode, Plan } from './types';
 
-export class MealPlanner {
-    private config: MealPlannerConfig;
-    private strategies: ConstraintStrategy[];
-    private history: any[];
+const searchLimit = 25000;
+type Target = { date: string; index: number; excluded?: Food[] };
+type Result = { plan: Plan; limited?: boolean; error?: never } | { error: string; plan?: never };
 
-    constructor(config: MealPlannerConfig) {
-        this.config = config;
-        this.strategies = [];
-        this.history = [];
+export function generatePlan(
+    config: AutoConfigs, existing: Plan, foods: Food[], prices: IngredientPrices,
+    mode: GenerationMode = 'fill', target?: Target
+): Result {
+    const dates = dateRange(config.startDate, config.endDate);
+    if (!dates.length) return { error: '유효한 시작일과 종료일을 선택해주세요.' };
+    if (!Number.isFinite(config.budget) || config.budget < 0) return { error: '예산 상한을 확인해주세요.' };
+    const template = config.templates[config.templateIndex];
+    const locked = new Set(config.lockedDates);
+    if (target && (!dates.includes(target.date) || locked.has(target.date) ||
+        target.index < 0 || target.index >= mealCount(template, target.date))) {
+        return { error: `${target.date}의 선택한 끼니는 추천할 수 없습니다.` };
     }
 
-    addConstraints(strategy: ConstraintStrategy): void {
-        if (strategy.init) strategy.init(this);
-        this.strategies.push(strategy);
-    }
+    const rules = config.rules.filter(rule => rule.ingredient && rule.interval > 0);
+    const scheduled: Position[] = [];
+    const preserved: CheckedMeal[] = [];
+    const neighbors: CheckedMeal[] = [];
+    const result: Plan = { ...existing };
+    const allDates = [...dates, ...Object.keys(existing)].sort();
+    let order = 0;
+    let committedCost = 0;
+    const missing = new Set<string>();
 
-    getMealsPerDay(date: string | Date): number {
-        const d = new Date(date);
-        const dayOfWeek = d.getDay();
-        if (this.config.schedule && typeof this.config.schedule[dayOfWeek] !== 'undefined') {
-            return this.config.schedule[dayOfWeek];
+    for (const date of dateRange(allDates[0], allDates[allDates.length - 1])) {
+        const inRange = date >= config.startDate && date <= dates[dates.length - 1];
+        const old = existing[date] ?? [];
+        const count = mealCount(template, date);
+        const isLocked = locked.has(date);
+        const keep = target !== undefined || mode === 'fill' || isLocked;
+        if (inRange) {
+            if (isLocked && old.length !== count) return { error: `${date}의 날짜 잠금과 템플릿 끼니 수가 충돌합니다.` };
+            if (keep && old.slice(count).some(Boolean)) return { error: `${date}에 템플릿 범위를 벗어난 기존 끼니가 있습니다.` };
+            result[date] = Array.from({ length: count }, (_, index) => keep ? old[index] ?? null : null);
         }
-        return this.config.mealsPerDay;
-    }
 
-    getTotalMealSlots(): number {
-        let count = 0;
-        let curr = new Date(this.config.startDate);
-        const end = new Date(this.config.endDate);
-        while (curr <= end) {
-            count += this.getMealsPerDay(curr);
-            curr.setDate(curr.getDate() + 1);
+        const length = inRange ? count : Math.max(count, old.length);
+        for (let index = 0; index < length; index++, order++) {
+            const position = { date, index, order };
+            const replacing = target?.date === date && target.index === index;
+            const meal = inRange ? result[date][index] : old[index];
+            if (inRange && keep && !replacing && (meal || isLocked) && !matchesFixedMenus(meal, template, index)) {
+                return { error: `${positionLabel(position)}의 기존 식단과 템플릿 고정 메뉴가 충돌합니다.` };
+            }
+            if (inRange && (replacing || (!meal && !isLocked && !target))) {
+                scheduled.push(position);
+            } else if (meal && !meal.error && (inRange || rules.length > 0)) {
+                const checked = checkMeal(position, meal, prices, rules);
+                if (inRange) {
+                    committedCost += checked.cost;
+                    checked.missing.forEach(name => missing.add(`${name} (${positionLabel(position)})`));
+                    preserved.push(checked);
+                } else if (checked.uses.some(Boolean)) {
+                    neighbors.push(checked);
+                }
+            }
         }
-        return count;
     }
 
-    generate(existingPlan: Plan = {}): Plan {
-        const { startDate, endDate } = this.config;
-        const result: Plan = { ...existingPlan };
-        this.history = [];
-
-        // 1. 기존 식단을 히스토리에 먼저 등록 (중복 방지 및 제약 조건 계산용)
-        Object.entries(existingPlan).forEach(([date, meals]: [string, (Meal | null)[]]) => {
-            meals.forEach((meal, idx) => {
-                if (meal && !meal.error) {
-                    this.history.push({
-                        date, mealIndex: idx,
-                        foodNames: meal.items.map(it => it.name),
-                        ingredients: meal.allIngredients,
-                        isFixed: true
-                    });
-                }
-            });
-        });
-
-        let curr = new Date(startDate);
-        while (curr <= new Date(endDate)) {
-            const dateStr = curr.toISOString().split('T')[0];
-            const mealsNeeded = this.getMealsPerDay(curr);
-
-            if (!result[dateStr]) result[dateStr] = Array(mealsNeeded).fill(null);
-
-            for (let i = 0; i < mealsNeeded; i++) {
-                const existingMeal = result[dateStr][i];
-                // 이미 식단이 채워져 있다면 스킵 (수동 지정 및 이전 생성 결과 보존)
-                if (existingMeal && !existingMeal.error) continue;
-
-                // 비어있는 슬롯만 생성
-                const finalMeal = this.findBestMeal(dateStr, i);
-
-                this.strategies.forEach(s => s.updateState?.(finalMeal.totalCost || 0));
-
-                if (!finalMeal.error) {
-                    this.history.push({
-                        date: dateStr, mealIndex: i,
-                        foodNames: finalMeal.items.map((it: Food) => it.name),
-                        ingredients: finalMeal.allIngredients
-                    });
-                }
-                result[dateStr][i] = finalMeal;
-            }
-            curr.setDate(curr.getDate() + 1);
+    const fixed = new Map<number, CheckedMeal>();
+    for (const position of scheduled) {
+        const items: Food[] = [];
+        for (const slot of menuSlots(template, position.index)) {
+            const { recipeId } = slot;
+            if (recipeId === undefined) continue;
+            const recipe = foods.find(food => matchesRecipe(food, recipeId));
+            if (!recipe) return { error: `${positionLabel(position)}의 고정 레시피가 삭제되었습니다.` };
+            items.push(recipe);
         }
-        return result;
+        if (!items.length) continue;
+        const checked = checkMeal(position, makeMeal(items, prices), prices, rules);
+        committedCost += checked.cost;
+        checked.missing.forEach(name => missing.add(`${name} (${positionLabel(position)})`));
+        fixed.set(position.order, checked);
     }
-
-    findBestMeal(dateStr: string, mealIndex: number, excludedFoodNames: string[] = []): Meal {
-        const historyNames = this.history.flatMap(h => h.foodNames || []);
-
-        // 1. 금지 재료 계산
-        const bannedIngredients = new Set<string>();
-        this.strategies.filter(s => s.ingredientName).forEach(constraint => {
-            const currentAbsIdx = constraint.getAbsoluteIndex!(dateStr, mealIndex, this.config.mealsPerDay);
-            for (const record of this.history) {
-                const recordAbsIdx = constraint.getAbsoluteIndex!(record.date, record.mealIndex, this.config.mealsPerDay);
-                if (Math.abs(currentAbsIdx - recordAbsIdx) <= (constraint.minMealInterval ?? 0)) {
-                    if (constraint.ingredientName && record.ingredients?.has(constraint.ingredientName)) {
-                        bannedIngredients.add(constraint.ingredientName);
-                    }
-                }
-            }
+    if (missing.size) return { error: `가격을 확인할 수 없는 재료: ${[...missing].join(', ')}` };
+    const commitments = [...preserved, ...fixed.values()].sort((a, b) => a.order - b.order);
+    if (exceedsBudget(committedCost, config.budget)) {
+        let subtotal = 0;
+        const crossing = commitments.find(meal => {
+            subtotal += meal.cost;
+            return exceedsBudget(subtotal, config.budget);
         });
-
-        // 2. 예산 상한선
-        const budgetConstraint = this.strategies.find(s => !!s.getCurrentMaxLimit);
-        const maxLimit = budgetConstraint?.getCurrentMaxLimit?.() ?? Infinity;
-
-        // 3. 스타일 추출 (없으면 "기타" 부여)
-        const allStyles = [...new Set(this.config.foods.flatMap(f =>
-            (f.style && f.style.length > 0) ? f.style : ["기타"]
-        ))];
-
-        let bestOverallSet = null;
-        let highestScore = -Infinity;
-        let lastFailureReason = "";
-
-        allStyles.forEach(targetStyle => {
-            // 해당 스타일에 맞는 안전한 음식 풀 생성
-            const safePool = this.config.foods.filter(f => {
-                const fStyles = (f.style && f.style.length > 0) ? f.style : ["기타"];
-                const isStyleMatch = fStyles.includes(targetStyle);
-                const isPriceOk = this.calculateCost(f) <= maxLimit;
-                const isBanned = Object.keys(f.ingredients || {}).some(ing => bannedIngredients.has(ing));
-                return isStyleMatch && isPriceOk && !isBanned;
-            });
-
-            if (safePool.length === 0) {
-                lastFailureReason = `${targetStyle} 스타일: 조건(예산/재료)에 맞는 음식이 없음`;
-                return;
-            }
-
-            for (let attempt = 0; attempt < 20; attempt++) {
-                const candidate = this.createMealSet(safePool);
-                const context: StrategyContext = {
-                    history: this.history, historyNames, currentDate: dateStr,
-                    currentMealIndex: mealIndex, mealsPerDay: this.config.mealsPerDay,
-                    calculateCost: (t) => this.calculateCost(t)
-                };
-
-                let totalScore = 0;
-                let isValid = true;
-                for (const strategy of this.strategies) {
-                    const res = strategy.evaluate(candidate, context);
-                    if (!res.isValid) { isValid = false; break; }
-                    totalScore += res.score;
-                }
-
-                // 현재 화면에 제안된 항목들과 중복될 경우 높은 벌점을 부여하여 새로운 조합을 유도합니다.
-                if (excludedFoodNames.length > 0) {
-                    const currentNames = candidate.items.map(it => it.name);
-                    const overlap = currentNames.filter(name => excludedFoodNames.includes(name)).length;
-                    totalScore -= (overlap * 10000); 
-                }
-
-                if (isValid && totalScore > highestScore) {
-                    highestScore = totalScore;
-                    bestOverallSet = { ...candidate, totalCost: this.calculateCost(candidate) };
-                }
-            }
-        });
-
-        return bestOverallSet || {
-            name: "생성 실패",
-            items: [] as Food[],
-            allIngredients: new Set<string>(),
-            nutrition: { carbs: 0, protein: 0, fat: 0 },
-            totalCost: 0,
-            error: true,
-            reason: lastFailureReason || "모든 스타일에서 적합한 조합을 찾지 못함"
-        };
+        const location = crossing ? ` (${positionLabel(crossing)})` : '';
+        return { error: `보존된 끼니와 고정 메뉴 비용이 기간 예산을 초과합니다.${location}` };
+    }
+    for (const [index, meal] of commitments.entries()) {
+        const conflict = findIntervalConflict(meal, commitments.slice(0, index).concat(neighbors), rules);
+        if (conflict) return { error: conflict };
     }
 
-    createMealSet(pool: Food[]): Meal {
-        const { categories } = this.config;
-        const items: Food[] = categories.map(cat => {
-            // 1. 우선 safePool(스타일/예산 충족)에서 찾기
-            let catPool = pool.filter(f => f.category === cat);
-            // 2. 없으면 전체 음식 중 해당 카테고리에서 찾기 (완전 실패 방지)
-            if (catPool.length === 0) {
-                catPool = this.config.foods.filter(f => f.category === cat);
-            }
-            // 3. 그것도 없으면 더미 데이터 반환
-            if (catPool.length === 0) {
-                return { name: `미등록(${cat})`, ingredients: {}, category: cat } as Food;
-            }
-            return catPool[Math.floor(Math.random() * catPool.length)];
-        });
+    if (!scheduled.length) return { plan: result };
 
-        const totalNutrition = items.reduce((acc, item) => {
-            const nut = item.nutrition || {};
-            acc.carbs += (nut.carbs || 0);
-            acc.protein += (nut.protein || 0);
-            acc.fat += (nut.fat || 0);
-            return acc;
-        }, { carbs: 0, protein: 0, fat: 0 });
-
-        return {
-            items,
-            name: items.map(i => i.name).join(", "),
-            allIngredients: new Set(items.flatMap((i: Food) => Object.keys(i.ingredients || {}))),
-            nutrition: totalNutrition
-        };
-    }
-
-    calculateCost(target: any): number {
-        const items: Food[] = Array.isArray(target) ? target : (target.items || [target]);
-        return items.reduce((sum: number, item: Food) => {
-            if (!item.ingredients) return sum;
-            const itemCost = Object.entries(item.ingredients).reduce((s: number, [n, w]: [string, number]) => {
-                const data = this.config.ingredientPrices[n];
-                if (data && typeof data === 'object') {
-                    // 새로운 객체 구조 기반 계산: (사용량 / 구매중량) * 구매가격
-                    return s + (w / (data.purchaseWeight || 100)) * (data.purchasePrice || 0);
+    const chosen: CheckedMeal[] = [];
+    const scorer = makeScorer(config, scheduled, preserved, target?.excluded ?? []);
+    const proteinByFood = new Map(foods.map(food => [food, mealMetrics([food], prices).nutrition.protein]));
+    let best: CheckedMeal[] | undefined;
+    let bestScore: number[] | undefined;
+    const incrementalCost = (meal: CheckedMeal) => Math.max(0, meal.cost - (fixed.get(meal.order)?.cost ?? 0));
+    const iterators: Generator<Food[]>[] = [];
+    let attempts = 0;
+    let depth = 0;
+    let lastError = '';
+    while (depth >= 0 && attempts < searchLimit) {
+        const position = scheduled[depth];
+        if (!iterators[depth]) {
+            const slots = menuSlots(template, position.index);
+            const usage = new Map<string, number>();
+            if (scorer.priorities.includes('repetition')) {
+                for (const entry of [...preserved, ...chosen]) {
+                    for (const item of entry.meal.items) usage.set(item.name, (usage.get(item.name) ?? 0) + 1);
                 }
-                // 하위 호환성 유지
-                const price = typeof data === 'number' ? data : 0;
-                return s + (price * w / 100);
-            }, 0);
-            return sum + itemCost;
-        }, 0);
+            }
+            const pools = candidatePools(slots, foods, food => [
+                ...scorer.priorities.map(preference => preference === 'protein'
+                    ? -(proteinByFood.get(food) ?? 0) : (usage.get(food.name) ?? 0)),
+                target?.excluded?.some(item => item.name === food.name) ? 1 : 0
+            ]);
+            const empty = pools.findIndex(pool => !pool.length);
+            if (empty >= 0 || slots.length === 0) {
+                const slot = slots[empty];
+                return { error: `${positionLabel(position)}에 사용할 레시피가 없습니다. (${slot?.recipeId ?? slot?.category ?? '메뉴 슬롯 없음'})` };
+            }
+            iterators[depth] = mealCandidates(pools);
+        }
+
+        const next = iterators[depth].next();
+        if (next.done) {
+            iterators.pop();
+            depth--;
+            const previous = chosen.pop();
+            if (previous) committedCost -= incrementalCost(previous);
+            continue;
+        }
+
+        attempts++;
+        const meal = makeMeal(next.value, prices);
+        const checked = checkMeal(position, meal, prices, rules);
+        if (checked.missing.size) {
+            checked.missing.forEach(name => missing.add(name));
+            continue;
+        }
+        const conflict = checked.uses.some(Boolean) && findIntervalConflict(checked, commitments.concat(neighbors, chosen), rules);
+        if (conflict || exceedsBudget(committedCost + incrementalCost(checked), config.budget)) {
+            lastError = conflict || `${positionLabel(position)}에서 기간 예산을 초과합니다.`;
+            continue;
+        }
+        chosen.push(checked);
+        const score = scorer.score(chosen);
+        if (bestScore && compareScores(score, bestScore) >= 0) {
+            chosen.pop();
+            continue;
+        }
+        if (chosen.length === scheduled.length) {
+            best = [...chosen];
+            bestScore = score;
+            chosen.pop();
+            if (score.every(value => value === 0)) break;
+            continue;
+        }
+
+        committedCost += incrementalCost(checked);
+        depth++;
     }
+
+    if (!best) {
+        const reasons = [
+            attempts >= searchLimit ? '탐색 한도 내에서 필수 조건을 충족하는 조합을 찾지 못했습니다.' : '필수 조건을 충족하는 조합이 없습니다.',
+            lastError,
+            missing.size ? `가격을 확인할 수 없는 재료: ${[...missing].join(', ')}` : ''
+        ];
+        return { error: reasons.filter(Boolean).join(' ') };
+    }
+    for (const entry of best) result[entry.date][entry.index] = entry.meal;
+    return { plan: result, limited: attempts >= searchLimit && !bestScore?.every(value => value === 0) };
 }
