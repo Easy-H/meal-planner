@@ -77,23 +77,12 @@
     gap: var(--space-1);
 }
 
-@media (max-width: 519px) {
-    :is(.list-view, .calendar-detail) .meal-slot:has(.meal-content:empty) {
+@media (min-width: 520px) {
+    :is(.list-view, .calendar-detail) .meal-slot {
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
     }
 }
-
-@media (min-width: 520px) {
-    :is(.list-view, .calendar-detail) .meal-slot {
-        grid-template-columns: 5rem minmax(0, 1fr) auto;
-        align-items: center;
-    }
-
-    :is(.list-view, .calendar-detail) .meal-actions { grid-column: 3; }
-}
-
-.meal-label { font-weight: 600; }
 
 .meal-items {
     margin: 0;

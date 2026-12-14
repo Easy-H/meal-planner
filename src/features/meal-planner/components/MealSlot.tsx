@@ -15,7 +15,6 @@ function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
     // Keep the same edit button mounted when saving into an empty slot.
     return (
         <div className="meal-slot">
-            <span className="meal-label">{title}</span>
             <div className="meal-content">
                 {filled ? (
                     <>
