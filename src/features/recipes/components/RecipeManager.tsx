@@ -30,7 +30,7 @@ export default function RecipeManager({ foods, notice, error, onEdit, onDelete, 
         { header: '요리명', sticky: true, render: food => food.name },
         { header: '카테고리', render: food => food.category },
         { header: '스타일', render: food => food.style?.join(', ') },
-        { header: '포함 재료', render: food => Object.keys(food.ingredients).join(', ') },
+        { header: '포함 재료', mobileDetail: true, render: food => Object.keys(food.ingredients).join(', ') },
         { header: '관리', render: food => <RowActions name={food.name} onEdit={() => onEdit(food)} onDelete={() => onDelete(food)} /> }
     ];
 
@@ -60,7 +60,7 @@ export default function RecipeManager({ foods, notice, error, onEdit, onDelete, 
             </div>
             <div className="card">
                 {filteredFoods.length > 0 ? (
-                    <DataTable label="레시피 목록" data={filteredFoods} columns={columns} rowKey={food => food.id} />
+                    <DataTable mobileDetailsLabel="포함 재료" label="레시피 목록" data={filteredFoods} columns={columns} rowKey={food => food.id} />
                 ) : (
                     <ListEmptyState empty={!foods.length} itemName="레시피" onAdd={() => onAdd('')} onReset={() => {
                         setSearchTerm('');

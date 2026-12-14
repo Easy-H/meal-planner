@@ -1,9 +1,9 @@
 export interface IngredientDetail {
     purchasePrice: number;
     purchaseWeight: number;
-    carbs: number;
-    protein: number;
-    fat: number;
+    carbs?: number;
+    protein?: number;
+    fat?: number;
 }
 
 export interface Ingredient extends IngredientDetail {

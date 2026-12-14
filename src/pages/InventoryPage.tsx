@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Database, Plus, Save } from 'lucide-react';
 import * as Hangul from 'hangul-js';
-import { priceService } from '../features/inventory/api/priceService';
+import { useBlocker } from 'react-router-dom';
+import InventoryLeaveDialog from '../features/inventory/components/InventoryLeaveDialog';
+import { priceSaveError, priceService, samePrices, withIngredient } from '../features/inventory/api/priceService';
 import IngredientFormModal from '../features/inventory/components/IngredientFormModal';
 import type { Ingredient, IngredientPrices } from '../features/inventory/api/types';
 import { DataTable, type Column } from '../common/components/DataTable';
@@ -9,7 +11,21 @@ import ListEmptyState from '../common/components/ListEmptyState';
 import RowActions from '../common/components/RowActions';
 
 function InventoryPage() {
-    const [prices, setPrices] = useState(priceService.getPrices);
+    const [saved, setSaved] = useState(priceService.getPrices);
+    const [prices, setPrices] = useState(saved);
+    const dirty = !samePrices(prices, saved);
+    const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+        dirty && currentLocation.pathname !== nextLocation.pathname);
+
+    useEffect(() => {
+        if (!dirty) return;
+        function beforeUnload(event: BeforeUnloadEvent) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+        window.addEventListener('beforeunload', beforeUnload);
+        return () => window.removeEventListener('beforeunload', beforeUnload);
+    }, [dirty]);
     const [searchTerm, setSearchTerm] = useState('');
     const [editor, setEditor] = useState<{ ingredient?: Ingredient } | null>(null);
     const [notice, setNotice] = useState('');
@@ -19,15 +35,8 @@ function InventoryPage() {
 
     const ingredients = Object.keys(prices).sort().map(name => {
         const entry = prices[name];
-        const detail = typeof entry === 'number'
-            ? { purchasePrice: entry, purchaseWeight: 100, carbs: 0, protein: 0, fat: 0 }
-            : entry;
-        return {
-            name, ...detail,
-            carbs: detail.carbs ?? 0,
-            protein: detail.protein ?? 0,
-            fat: detail.fat ?? 0
-        };
+        const detail = typeof entry === 'number' ? { purchasePrice: entry, purchaseWeight: 100 } : entry;
+        return { name, ...detail };
     });
     const filtered = ingredients.filter(item => !searchTerm || Hangul.search(item.name, searchTerm) >= 0);
 
@@ -38,10 +47,7 @@ function InventoryPage() {
     }
 
     function handleSaveIngredient(oldName: string | undefined, data: Ingredient) {
-        const { name, ...details } = data;
-        const next = { ...prices, [name]: details };
-        if (oldName && oldName !== name) delete next[oldName];
-        updateDraft(next, '목록에 반영했습니다. 저장 버튼으로 변경사항을 저장하세요.');
+        updateDraft(withIngredient(prices, oldName, data), '목록에 반영했습니다.');
         setEditor(null);
     }
 
@@ -49,7 +55,7 @@ function InventoryPage() {
         if (!window.confirm(`‘${name}’ 식재료를 목록에서 삭제하시겠습니까?`)) return;
         const next = { ...prices };
         delete next[name];
-        updateDraft(next, '목록에서 삭제했습니다. 저장 버튼으로 변경사항을 저장하세요.');
+        updateDraft(next, '목록에서 삭제했습니다.');
         addButton.current?.focus();
     }
 
@@ -57,10 +63,13 @@ function InventoryPage() {
         setNotice('');
         try {
             priceService.savePrices(prices);
+            setSaved(prices);
             setError('');
             setNotice('식재료 사전을 저장했습니다.');
+            return true;
         } catch {
-            setError('식재료 사전을 저장하지 못했습니다. 저장 버튼을 눌러 다시 시도해 주세요.');
+            setError(priceSaveError);
+            return false;
         }
     }
 
@@ -68,9 +77,9 @@ function InventoryPage() {
         { header: '식재료명', sticky: true, render: item => item.name },
         { header: '구매가 (₩)', numeric: true, render: item => item.purchasePrice.toLocaleString('ko-KR') },
         { header: '구매 중량 (g)', numeric: true, render: item => item.purchaseWeight.toLocaleString('ko-KR') },
-        { header: '탄수화물 (g/100g)', numeric: true, render: item => item.carbs },
-        { header: '단백질 (g/100g)', numeric: true, render: item => item.protein },
-        { header: '지방 (g/100g)', numeric: true, render: item => item.fat },
+        { header: '탄수화물 (g/100g)', numeric: true, mobileDetail: true, render: item => item.carbs ?? '—' },
+        { header: '단백질 (g/100g)', numeric: true, mobileDetail: true, render: item => item.protein ?? '—' },
+        { header: '지방 (g/100g)', numeric: true, mobileDetail: true, render: item => item.fat ?? '—' },
         { header: '관리', render: item => <RowActions name={item.name}
             onEdit={() => setEditor({ ingredient: item })} onDelete={() => handleDelete(item.name)} /> }
     ];
@@ -86,18 +95,21 @@ function InventoryPage() {
                 <button ref={addButton} data-dialog-return className="secondary-btn" onClick={() => setEditor({})}>
                     <Plus /> 식재료 추가
                 </button>
-                <button className="primary-btn" onClick={handleSave}><Save /> 저장</button>
+                <button className="primary-btn" disabled={!dirty} onClick={handleSave}><Save /> 저장</button>
+                {dirty && <p className="toolbar-feedback" role="status">저장하지 않은 변경사항이 있습니다.</p>}
                 {notice && <p className="toolbar-feedback" role="status">{notice}</p>}
                 {error && <p className="toolbar-feedback" role="alert">{error}</p>}
             </div>
             <div className="card">
                 {filtered.length > 0 ? (
-                    <DataTable label="식재료 목록" data={filtered} columns={columns} rowKey={item => item.name} />
+                    <DataTable mobileDetailsLabel="영양 정보" label="식재료 목록" data={filtered} columns={columns} rowKey={item => item.name} />
                 ) : (
                     <ListEmptyState empty={!ingredients.length} itemName="식재료" onAdd={() => setEditor({})}
                         onReset={() => { setSearchTerm(''); searchInput.current?.focus(); }} />
                 )}
             </div>
+            {blocker.state === 'blocked' && <InventoryLeaveDialog error={error} onStay={blocker.reset}
+                onDiscard={blocker.proceed} onSave={() => { if (handleSave()) blocker.proceed(); }} />}
             {editor && <IngredientFormModal {...editor} onSave={handleSaveIngredient} onClose={() => setEditor(null)} />}
         </div>
     );
