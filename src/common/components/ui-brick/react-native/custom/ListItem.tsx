@@ -30,6 +30,5 @@ const listItemStyle: ViewStyle = {
     paddingLeft: 18,
     paddingRight: 18,
     borderBottomWidth: 1,
-    // @ts-ignore - Web 전용 속성
     cursor: 'pointer'
 }

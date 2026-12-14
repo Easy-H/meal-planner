@@ -12,7 +12,7 @@ export interface FilterTab {
 interface FilterHeaderProps {
     tabs: FilterTab[];
     activeTab: string;
-    onTabChange: (value: any) => void;
+    onTabChange: (value: string) => void;
     // 정렬 관련 (선택사항)
     sortBy?: string;
     setSortBy?: (value: string) => void;
@@ -47,12 +47,11 @@ const FilterHeader = ({
             </ScrollView>
 
             {sortBy !== undefined && setSortBy && sortOptions && (
-                /* @ts-ignore - Web select tag support */
                 <select
                     value={sortBy}
-                    onChange={(e: any) => setSortBy(e.target.value)}
+                    onChange={e => setSortBy(e.target.value)}
                     className="select-basic"
-                    style={localStyles.select as any}
+                    style={localStyles.select}
                 >
                     {sortOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>

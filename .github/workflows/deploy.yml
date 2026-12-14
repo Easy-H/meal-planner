@@ -23,7 +23,20 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Lint and type check
+        run: npm run lint && npm run typecheck
+
+      - name: Regression tests in Seoul
+        run: npm test
+        env:
+          TZ: Asia/Seoul
+
+      - name: Regression tests across daylight saving time
+        run: npm test
+        env:
+          TZ: America/Los_Angeles
 
       - name: Build
         run: npm run build

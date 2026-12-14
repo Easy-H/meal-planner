@@ -22,7 +22,6 @@ const closeButtonStyle: ViewStyle & TextStyle = {
     borderColor: 'transparent',
     color: '#888',
     textDecorationLine: 'underline',
-    // @ts-ignore - react-native-web 특화 속성
     cursor: 'pointer',
     fontSize: 14,
     textAlign: 'center',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { PrimaryButton, SecondaryButton } from '../../../common/components/ui-brick';
 import { Food } from '../api/types';
 import { Recipe } from '../api/LocalRecipe';
@@ -16,23 +16,13 @@ interface RecipeFormModalProps {
 }
 
 function RecipeFormModal({ recipe, initialName = '', onSave, onClose }: RecipeFormModalProps) {
-    const [name, setName] = useState<string>(initialName);
-    const [category, setCategory] = useState<string>('주식');
-    // style을 배열로 관리합니다.
-    const [styleList, setStyleList] = useState<string[]>(['기타']);
-    const [ingredientList, setIngredientList] = useState<IngredientRow[]>([{ name: '', weight: '' }]);
-
-    useEffect(() => {
-        if (recipe) {
-            setName(recipe.name);
-            setCategory(recipe.category);
-            // 기존 레시피의 style 배열을 불러옵니다. 없으면 기본값 부여
-            setStyleList(recipe.style && recipe.style.length > 0 ? recipe.style : ['기타']);
-            
-            const loadedIngredients = Object.entries(recipe.ingredients).map(([n, w]) => ({ name: n, weight: w }));
-            setIngredientList(loadedIngredients.length > 0 ? loadedIngredients : [{ name: '', weight: '' }]);
-        }
-    }, [recipe]);
+    const [name, setName] = useState(recipe?.name ?? initialName);
+    const [category, setCategory] = useState(recipe?.category ?? '주식');
+    const [styleList, setStyleList] = useState(recipe?.style?.length ? recipe.style : ['기타']);
+    const [ingredientList, setIngredientList] = useState<IngredientRow[]>(() => {
+        const rows = Object.entries(recipe?.ingredients ?? {}).map(([name, weight]) => ({ name, weight }));
+        return rows.length ? rows : [{ name: '', weight: '' }];
+    });
 
     // --- 스타일 관리 함수 ---
     const addStyleTag = (): void => setStyleList([...styleList, '']);

@@ -19,7 +19,7 @@ function PriceManager({ prices, setPrices }: PriceManagerProps) {
         setNewItem({ name: '', price: '' });
     };
 
-    const columns: Column<[string, any]>[] = [
+    const columns: Column<[string, IngredientPrices[string]]>[] = [
         { 
             header: "재료", 
             render: ([name]) => name 

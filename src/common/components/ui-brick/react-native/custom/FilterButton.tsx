@@ -1,6 +1,5 @@
 import React from 'react';
 import { Button } from "../common"; // Assuming this Button component correctly handles styles for its children
-import { Colors } from "../../../../../styles";
 import { StyleProp, ViewStyle, TextStyle, TouchableOpacityProps } from 'react-native';
 import vars from '../../vars';
 

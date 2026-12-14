@@ -8,7 +8,7 @@ interface ButtonProps extends TouchableOpacityProps {
 }
 
 export default function Button({ style, children, numberOfLines, ...props }: ButtonProps) {
-    const flatStyle = (StyleSheet.flatten(style) || {}) as any;
+    const flatStyle = (StyleSheet.flatten(style) || {}) as ViewStyle & TextStyle & { textDecoration?: TextStyle['textDecorationLine'] };
     
     return (
         <TouchableOpacity 

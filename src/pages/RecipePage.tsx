@@ -1,27 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { LocalRecipe as recipeService, Recipe } from '../features/recipes/api/LocalRecipe';
 import RecipeManager from '../features/recipes/components/RecipeManager';
 import RecipeFormModal from '../features/recipes/components/RecipeFormModal';
 import { Food } from '../features/recipes/api/types';
 
 function RecipePage() {
-    const [foods, setFoods] = useState<Recipe[]>([]);
+    const [foods, setFoods] = useState(recipeService.getRecipes);
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
     const [initialName, setInitialName] = useState<string | undefined>(undefined);
-
-    useEffect(() => {
-        setFoods(recipeService.getRecipes());
-    }, []);
 
     const handleSave = (recipeData: Food) => {
         let updatedFoods: Recipe[];
         if (editingRecipe) {
             // 수정 모드
-            updatedFoods = foods.map(f => f.id === editingRecipe.id ? { ...recipeData, id: f.id } as Recipe : f);
+            updatedFoods = foods.map(f => f.id === editingRecipe.id ? { ...recipeData, id: f.id } : f);
         } else {
             // 신규 등록 모드
-            updatedFoods = [...foods, { ...recipeData, id: Date.now() } as Recipe];
+            updatedFoods = [...foods, { ...recipeData, id: crypto.randomUUID() }];
         }
         setFoods(updatedFoods);
         recipeService.saveRecipes(updatedFoods);

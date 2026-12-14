@@ -23,6 +23,5 @@ const boxStyle: ViewStyle = {
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: vars.surface,
-    // @ts-ignore - Web 전용 그림자 속성 유지
     boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
 };
