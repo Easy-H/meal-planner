@@ -1,4 +1,4 @@
-import { Plus, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import IconButton from '../../../common/components/IconButton';
 import type { Meal } from '../api/types';
 
@@ -15,7 +15,7 @@ function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
 
     // Keep the same edit button mounted when saving into an empty slot.
     return (
-        <div className="meal-slot">
+        <div className={filled ? 'meal-slot' : 'meal-slot empty-meal-slot'}>
             <div className="meal-content">
                 {filled ? (
                     <>
@@ -24,16 +24,15 @@ function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
                         </ul>
                         <span className="meal-price">{meal.totalCost === undefined ? '가격 미등록' : `₩${meal.totalCost.toLocaleString('ko-KR')}`}</span>
                     </>
-                ) : !onOpenSelector && <span className="meal-price">빈 끼니</span>}
+                ) : <span className="empty-meal-label">빈 끼니</span>}
             </div>
             {(onOpenSelector || (filled && onRemove)) && (
                 <div className="meal-actions">
                     {onOpenSelector && (
-                        <button type="button" className="text-btn" onClick={onOpenSelector}
-                            aria-label={`${title} ${filled ? '편집' : '레시피 선택'}`}>
-                            {!filled && <Plus aria-hidden="true" />}
-                            {filled ? '편집' : '레시피 선택'}
-                        </button>
+                        <IconButton className={filled ? 'text-btn' : undefined} onClick={onOpenSelector}
+                            label={`${title} ${filled ? '편집' : '레시피 선택'}`}>
+                            {filled ? '편집' : <SlidersHorizontal aria-hidden="true" />}
+                        </IconButton>
                     )}
                     {filled && onRemove && (
                         <IconButton label={`${title} 제거`}
