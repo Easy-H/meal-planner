@@ -77,9 +77,9 @@ function InventoryPage() {
         { header: '식재료명', sticky: true, render: item => item.name },
         { header: '구매가 (₩)', numeric: true, render: item => item.purchasePrice.toLocaleString('ko-KR') },
         { header: '구매 중량 (g)', numeric: true, render: item => item.purchaseWeight.toLocaleString('ko-KR') },
-        { header: '탄수화물 (g/100g)', numeric: true, mobileDetail: true, render: item => item.carbs ?? '—' },
-        { header: '단백질 (g/100g)', numeric: true, mobileDetail: true, render: item => item.protein ?? '—' },
-        { header: '지방 (g/100g)', numeric: true, mobileDetail: true, render: item => item.fat ?? '—' },
+        { header: '탄수화물 (g/100g)', numeric: true, render: item => item.carbs ?? '—' },
+        { header: '단백질 (g/100g)', numeric: true, render: item => item.protein ?? '—' },
+        { header: '지방 (g/100g)', numeric: true, render: item => item.fat ?? '—' },
         { header: '관리', render: item => <RowActions name={item.name}
             onEdit={() => setEditor({ ingredient: item })} onDelete={() => handleDelete(item.name)} /> }
     ];
@@ -88,8 +88,9 @@ function InventoryPage() {
         <div className="page-container">
             <header className="list-toolbar">
                 <h1 className="visually-hidden">식재료 사전</h1>
-                <label className="form-group">식재료 검색
-                    <input ref={searchInput} type="search" value={searchTerm}
+                <label className="form-group">
+                    <span className="visually-hidden">식재료 검색</span>
+                    <input ref={searchInput} type="search" placeholder="식재료 이름" value={searchTerm}
                         onChange={event => setSearchTerm(event.target.value)} />
                 </label>
                 <button ref={addButton} data-dialog-return className="secondary-btn" onClick={() => setEditor({})}>
@@ -102,7 +103,7 @@ function InventoryPage() {
             </header>
             <div className="page-content">
                 {filtered.length > 0 ? (
-                    <DataTable mobileDetailsLabel="영양 정보" label="식재료 목록" data={filtered} columns={columns} rowKey={item => item.name} />
+                    <DataTable label="식재료 목록" data={filtered} columns={columns} rowKey={item => item.name} />
                 ) : (
                     <ListEmptyState empty={!ingredients.length} itemName="식재료" onAdd={() => setEditor({})}
                         onReset={() => { setSearchTerm(''); searchInput.current?.focus(); }} />
