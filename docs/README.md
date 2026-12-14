@@ -6,6 +6,7 @@ MealPlanner는 식재료의 구매가격과 영양성분, 레시피별 재료 �
 
 - [아키텍처와 데이터 저장](architecture.md)
 - [식단 생성과 분석](meal-planning.md)
+- [디자인 시스템](design-system.md)
 - [커밋 권한 오류 처리](git-commit-permissions.md)
 - [식단 생성 개선 계획](../working/implementation-plan.md)
 
