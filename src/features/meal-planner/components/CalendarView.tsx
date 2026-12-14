@@ -1,5 +1,6 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, LockOpen } from 'lucide-react';
+import IconButton from '../../../common/components/IconButton';
 import MealSlot from './MealSlot';
 import NutrientChart from './NutrientChart';
 import type { Plan, Template } from '../api/types';
@@ -32,10 +33,11 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
         const locked = lockedDates.includes(date);
         const saved = plan[date] ?? [];
         const lastFilled = saved.findLastIndex(Boolean) + 1;
-        const count = locked ? saved.length : Math.max(lastFilled, mealCount(template, date));
+        const editableCount = Math.max(lastFilled, mealCount(template, date));
+        const count = locked ? saved.length : editableCount;
         const meals = Array.from({ length: count }, (_, index) => saved[index] ?? null);
         const filled = meals.filter(meal => meal && !meal.error).length;
-        const crowded = count > 2 || meals.some(meal => (meal?.items.length ?? 0) > 3);
+        const crowded = Math.max(count, editableCount) > 2 || meals.some(meal => (meal?.items.length ?? 0) > 3);
         return { date, day, locked, meals, filled, crowded };
     });
     const selected = calendar ? dates.find(day => day.date === selectedDate) : undefined;
@@ -56,9 +58,12 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
                     <h2 ref={detail ? detailHeading : undefined} tabIndex={detail ? -1 : undefined}>
                         {day.getMonth() + 1}월 {day.getDate()}일 ({weekdays[day.getDay()]})
                     </h2>
-                    {locked && <span className="locked-label"><Lock size={16} aria-hidden="true" /> 잠김</span>}
-                    <button type="button" className="secondary-btn" aria-pressed={locked}
-                        onClick={() => onToggleLock(date)}>날짜 잠금</button>
+                    <IconButton aria-pressed={locked}
+                        label={`${day.getFullYear()}년 ${day.getMonth() + 1}월 ${day.getDate()}일 날짜 잠금`}
+                        tooltip={locked ? '날짜 잠금 해제' : '날짜 잠그기'}
+                        onClick={() => onToggleLock(date)}>
+                        {locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+                    </IconButton>
                 </div>
                 <div className="meal-slots">
                     {meals.map((meal, index) => (

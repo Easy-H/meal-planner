@@ -82,3 +82,35 @@ button.danger-btn:not(:disabled):hover { background: var(--color-danger-surface)
 .range-picker { width: 15rem; }
 .react-datepicker__navigation { min-width: 44px; }
 .react-datepicker__input-container .react-datepicker__calendar-icon { pointer-events: none; }
+
+.icon-btn {
+    position: relative;
+    flex-shrink: 0;
+    padding-inline: var(--space-2);
+    border: 0;
+}
+
+button.icon-btn,
+button.icon-btn:not(:disabled):is(:hover, :active) {
+    background: transparent;
+}
+
+.icon-btn-tooltip {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: 100%;
+    inset-inline-end: 0;
+    max-inline-size: min(12rem, 75vw);
+    inline-size: max-content;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-control);
+    background: var(--color-text);
+    color: var(--color-surface);
+    font-size: .875rem;
+    font-weight: 400;
+    visibility: hidden;
+}
+
+.icon-btn:not(:disabled):is(:hover, :focus-visible) .icon-btn-tooltip {
+    visibility: visible;
+}

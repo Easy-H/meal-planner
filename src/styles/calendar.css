@@ -44,19 +44,11 @@
     border-block: 1px solid var(--color-border);
 }
 
-.day-header, .locked-label {
+.day-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-}
-
-.locked-label {
-    color: var(--color-warning);
-    background: var(--color-warning-surface);
-    border-radius: var(--radius-control);
-    padding: var(--space-1) var(--space-2);
-    font-size: .875rem;
 }
 
 .meal-slot {
