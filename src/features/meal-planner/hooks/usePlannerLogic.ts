@@ -17,12 +17,17 @@ export function usePlannerLogic() {
     const [plan, setPlan] = useState(() => readPlan(prices));
     const [isConfigOpen, setIsConfigOpen] = useState(false);
     const [selectorConfig, setSelectorConfig] = useState<Selector | null>(null);
-    const [viewMode, setViewMode] = useState('grid');
+    const [viewMode, setViewMode] = useState(() => window.matchMedia('(min-width: 768px)').matches ? 'grid' : 'list');
     const [error, setError] = useState('');
-    const [generationNotice, setGenerationNotice] = useState('');
+    const [notice, setNotice] = useState('');
     const [exporting, setExporting] = useState(false);
     const { startDate, endDate, lockedDates } = autoConfigs;
     const template = autoConfigs.templates[autoConfigs.templateIndex];
+
+    function clearFeedback() {
+        setError('');
+        setNotice('');
+    }
 
     function persist(nextPlan?: Plan, nextConfig?: AutoConfigs) {
         try {
@@ -34,11 +39,11 @@ export function usePlannerLogic() {
                 saveConfig(nextConfig);
                 setAutoConfigs(nextConfig);
             }
-            setError('');
-            setGenerationNotice('');
+            clearFeedback();
             return true;
-        } catch (failure) {
-            setError(failure instanceof Error ? failure.message : '식단 데이터를 저장할 수 없습니다.');
+        } catch {
+            setNotice('');
+            setError('식단 데이터를 저장하지 못했습니다. 다시 시도해 주세요.');
             return false;
         }
     }
@@ -50,11 +55,14 @@ export function usePlannerLogic() {
         const meals = Array.from({ length: Math.max(mealCount(template, date), plan[date]?.length ?? 0) },
             (_, slot) => plan[date]?.[slot] ?? null);
         meals[index] = makeMeal(items, prices);
-        if (persist({ ...plan, [date]: meals })) setSelectorConfig(null);
+        if (persist({ ...plan, [date]: meals })) {
+            setSelectorConfig(null);
+            setNotice('끼니를 저장했습니다.');
+        }
     }
 
     function handleAutoFill(config = autoConfigs, mode: GenerationMode = 'fill') {
-        setGenerationNotice('');
+        setNotice('');
         const generated = generatePlan(config, plan, foods, prices, mode);
         if (generated.error !== undefined) {
             setError(generated.error);
@@ -62,7 +70,9 @@ export function usePlannerLogic() {
         }
         if (persist(generated.plan, config)) {
             setIsConfigOpen(false);
-            if (generated.limited) setGenerationNotice('탐색 한도까지 확인한 조합 중 우선순위에 가장 잘 맞는 식단을 저장했습니다.');
+            setNotice(generated.limited
+                ? '탐색 한도까지 확인한 조합 중 우선순위에 가장 잘 맞는 식단을 저장했습니다.'
+                : '식단 생성을 완료했습니다.');
         }
     }
 
@@ -92,7 +102,7 @@ export function usePlannerLogic() {
     }
 
     function handleReset() {
-        if (confirm('잠금이 없는 날짜의 끼니를 모두 초기화하시겠습니까?')) {
+        if (confirm('선택한 기간 밖을 포함해 잠금이 없는 모든 날짜의 끼니를 삭제하시겠습니까?')) {
             persist(Object.fromEntries(Object.entries(plan).filter(([date]) => lockedDates.includes(date))));
         }
     }
@@ -109,9 +119,14 @@ export function usePlannerLogic() {
     }
 
     return {
-        foods, prices, plan, startDate, endDate, template, lockedDates, error, exporting, generationNotice,
+        foods, prices, plan, startDate, endDate, template, lockedDates, error, exporting, notice, clearFeedback,
         setDates: (start: string, end: string | null) => persist(undefined, { ...autoConfigs, startDate: start, endDate: end }),
-        saveSettings: (config: AutoConfigs) => { if (persist(undefined, config)) setIsConfigOpen(false); },
+        saveSettings: (config: AutoConfigs) => {
+            if (persist(undefined, config)) {
+                setIsConfigOpen(false);
+                setNotice('생성 설정을 저장했습니다.');
+            }
+        },
         toggleLock, handleReset, isConfigOpen, setIsConfigOpen, selectorConfig, setSelectorConfig,
         viewMode, setViewMode, autoConfigs, handleSaveManualMeal, handleAutoFill, handleGetSingleAutoMeal,
         handleExportExcel, handleClearSlot,

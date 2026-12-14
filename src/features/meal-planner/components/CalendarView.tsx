@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Lock } from 'lucide-react';
 import MealSlot from './MealSlot';
 import NutrientChart from './NutrientChart';
 import type { Plan, Template } from '../api/types';
@@ -18,70 +20,89 @@ interface CalendarViewProps {
     onOpenSelector: (date: string, index: number) => void;
 }
 
+const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+
 function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDates, proteinTarget, onToggleLock, onClearSlot, onOpenSelector }: CalendarViewProps) {
-    const dates = dateRange(startDate, endDate);
-    const padding = viewMode === 'calendar' && dates.length ? localDate(dates[0]).getDay() : 0;
+    const [selectedDate, setSelectedDate] = useState<string>();
+    const detailHeading = useRef<HTMLHeadingElement>(null);
+    const calendar = viewMode === 'calendar';
+    const dates = dateRange(startDate, endDate).map(date => {
+        const day = localDate(date);
+        const locked = lockedDates.includes(date);
+        const saved = plan[date] ?? [];
+        const lastFilled = saved.findLastIndex(Boolean) + 1;
+        const count = locked ? saved.length : Math.max(lastFilled, mealCount(template, date));
+        const meals = Array.from({ length: count }, (_, index) => saved[index] ?? null);
+        const filled = meals.filter(meal => meal && !meal.error).length;
+        const crowded = count > 2 || meals.some(meal => (meal?.items.length ?? 0) > 3);
+        return { date, day, locked, meals, filled, crowded };
+    });
+    const selected = calendar ? dates.find(day => day.date === selectedDate) : undefined;
+    const padding = calendar ? dates[0]?.day.getDay() ?? 0 : 0;
+
+    useLayoutEffect(() => {
+        // Date summaries and their editor can be separated by several calendar rows.
+        if (selectedDate && detailHeading.current?.getClientRects().length) detailHeading.current.focus();
+    }, [selectedDate]);
+
+    function renderEditor({ date, day, locked, meals }: typeof dates[number], detail = false) {
+        const nutrition = dailyNutrition(meals);
+        return (
+            <>
+                <div className="day-header">
+                    <h2 ref={detail ? detailHeading : undefined} tabIndex={detail ? -1 : undefined}>
+                        {day.getMonth() + 1}월 {day.getDate()}일 ({weekdays[day.getDay()]})
+                    </h2>
+                    {locked && <span className="locked-label"><Lock size={16} aria-hidden="true" /> 잠김</span>}
+                    <button type="button" className="secondary-btn" aria-pressed={locked}
+                        onClick={() => onToggleLock(date)}>날짜 잠금</button>
+                </div>
+                <div className="meal-slots">
+                    {meals.map((meal, index) => (
+                        <MealSlot key={index} meal={meal} index={index}
+                            onOpenSelector={locked ? undefined : () => onOpenSelector(date, index)}
+                            onRemove={locked ? undefined : () => onClearSlot(date, index)} />
+                    ))}
+                </div>
+                {proteinTarget > 0 && meals.length > 0 && (
+                    <p className="planner-protein-result">
+                        단백질 예상 {nutrition.protein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 목표 {proteinTarget.toLocaleString('ko-KR')}g
+                    </p>
+                )}
+                {nutrition.carbs + nutrition.protein + nutrition.fat > 0 && <NutrientChart nutrition={nutrition} />}
+            </>
+        );
+    }
 
     return (
-        <div className="calendar-view-container">
-            {/* 상단 뷰 전환 컨트롤바 */}
-
-            {/* 메인 렌더링 영역 */}
+        <>
             <div className={`planner-display ${viewMode}-view`}>
-                {/* 달력형일 때 요일 헤더 표시 */}
-                {viewMode === 'calendar' && (
-                    ['일', '월', '화', '수', '목', '금', '토'].map(d => (
-                        <div key={d} className="calendar-weekday-header">{d}</div>
-                    ))
-                )}
-
-                {/* 달력형일 때 앞쪽 빈 칸 채우기 */}
-                {viewMode === 'calendar' && Array.from({ length: padding }, (_, i) => (
-                    <div key={`pad-${i}`} className="calendar-day padding"></div>
+                {calendar && weekdays.map(day => <div key={day} className="calendar-weekday-header">{day}</div>)}
+                {Array.from({ length: padding }, (_, i) => <div key={i} aria-hidden="true" />)}
+                {dates.map(entry => (
+                    <div key={entry.date} className={`calendar-day${entry.crowded ? ' crowded' : ''}`}>
+                        {calendar && (
+                            <button type="button" className="day-summary" aria-pressed={selected?.date === entry.date}
+                                aria-label={`${entry.day.getMonth() + 1}월 ${entry.day.getDate()}일, 끼니 ${entry.meals.length}개 중 ${entry.filled}개 등록${entry.locked ? ', 잠김' : ''}, 상세 보기`}
+                                onClick={() => {
+                                    if (selectedDate === entry.date) detailHeading.current?.focus();
+                                    else setSelectedDate(entry.date);
+                                }}>
+                                <span>{entry.day.getMonth() + 1}/{entry.day.getDate()}</span>
+                                <small>{entry.filled}/{entry.meals.length}</small>
+                                {entry.locked && <Lock size={14} aria-hidden="true" />}
+                            </button>
+                        )}
+                        {(!calendar || !entry.crowded) && <div className="day-editor">{renderEditor(entry)}</div>}
+                    </div>
                 ))}
-
-                {/* 실제 날짜들 렌더링 */}
-                {dates.map(date => {
-                    const d = localDate(date);
-                    const dayOfWeek = d.getDay();
-                    const locked = lockedDates.includes(date);
-                    const saved = plan[date] ?? [];
-                    const lastFilled = saved.findLastIndex(Boolean) + 1;
-                    const count = locked ? saved.length : Math.max(lastFilled, mealCount(template, date));
-                    const dailyMeals = Array.from({ length: count }, (_, index) => saved[index] ?? null);
-                    const nutrition = dailyNutrition(dailyMeals);
-
-                    return (
-                        <div key={date} className={`calendar-day day-${dayOfWeek}`}>
-                            <div className="day-header">
-                                <span className="date-num">{d.getDate()}일</span>
-                                <span className="day-text">({['일', '월', '화', '수', '목', '금', '토'][dayOfWeek]})</span>
-                                <button type="button" className="secondary-btn" aria-pressed={locked}
-                                    onClick={() => onToggleLock(date)}>{locked ? '잠금 해제' : '날짜 잠금'}</button>
-                            </div>
-                            <div className="meal-slots">
-                                {Array.from({ length: dailyMeals.length }).map((_, idx) => (
-                                    <MealSlot
-                                        key={`${date}-${idx}`}
-                                        meal={dailyMeals[idx]}
-                                        onOpenSelector={locked ? undefined : () => onOpenSelector(date, idx)}
-                                        onRemove={locked ? undefined : () => onClearSlot(date, idx)}
-                                    />
-                                ))}
-                            </div>
-                            {proteinTarget > 0 && count > 0 && (
-                                <p className="planner-protein-result">
-                                    단백질 예상 {nutrition.protein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 목표 {proteinTarget.toLocaleString('ko-KR')}g
-                                </p>
-                            )}
-                            {nutrition.carbs + nutrition.protein + nutrition.fat > 0 && (
-                                <NutrientChart nutrition={nutrition} />
-                            )}
-                        </div>
-                    );
-                })}
             </div>
-        </div>
+            {selected && (
+                <section className={`calendar-detail${selected.crowded ? ' crowded' : ''}`}>
+                    {renderEditor(selected, true)}
+                </section>
+            )}
+        </>
     );
 }
 

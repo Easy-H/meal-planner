@@ -1,49 +1,43 @@
-import React from 'react';
 import { Plus, X } from 'lucide-react';
-import { Meal } from '../api/types';
+import type { Meal } from '../api/types';
 
 interface MealSlotProps {
     meal: Meal | null;
+    index: number;
     onOpenSelector?: () => void;
     onRemove?: () => void;
 }
 
-function MealSlot({ meal, onOpenSelector, onRemove }: MealSlotProps) {
-    if (!meal || meal.error) {
-        return (
-            <div className="meal-slot empty" onClick={onOpenSelector}>
-                {onOpenSelector && <Plus size={16} />}
-                <span>{onOpenSelector ? "추가" : "빈 끼니"}</span>
-            </div>
-        );
-    }
+function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
+    const title = `끼니 ${index + 1}`;
+    const filled = meal && !meal.error;
 
+    // Keep the same edit button mounted when saving into an empty slot.
     return (
-        <div className="meal-slot filled"
-            onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                onOpenSelector?.();
-            }}>
-            <div className="meal-item-list">
-                {
-                    meal.items.map((food, idx) => {
-                        return (
-                            <div key={idx} className="meal-item-name">
-                                {food.name}
-                            </div>
-                        );
-                    })
-                }
-            </div>
-            <div className="meal-footer">
-                <span className="meal-price">{meal.totalCost === undefined ? "가격 미등록" : `₩${meal.totalCost.toLocaleString()}`}</span>
-            </div>
-            {onRemove && <button className="remove-btn" onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                onRemove?.();
-            }}>
-                <X size={12} />
-            </button>}
+        <div className="meal-slot">
+            <span className="meal-label">{title}</span>
+            {onOpenSelector && (
+                <button type="button" className="secondary-btn" onClick={onOpenSelector}
+                    aria-label={`${title} ${filled ? '편집' : '레시피 선택'}`}>
+                    {!filled && <Plus aria-hidden="true" />}
+                    {filled ? '편집' : '레시피 선택'}
+                </button>
+            )}
+            {filled ? (
+                <>
+                    <ul className="meal-items">
+                        {meal.items.map((food, i) => <li key={i}>{food.name}</li>)}
+                    </ul>
+                    <span className="meal-price">{meal.totalCost === undefined ? '가격 미등록' : `₩${meal.totalCost.toLocaleString('ko-KR')}`}</span>
+                </>
+            ) : !onOpenSelector && <span className="meal-price">빈 끼니</span>}
+            {filled && onRemove && (
+                <button type="button" className="danger-btn meal-remove" aria-label={`${title} 제거`}
+                    onClick={event => {
+                        event.currentTarget.parentElement?.querySelector('button')?.focus();
+                        onRemove();
+                    }}><X aria-hidden="true" /></button>
+            )}
         </div>
     );
 }

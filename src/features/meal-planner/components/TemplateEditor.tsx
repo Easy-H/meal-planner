@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { Food, MenuSlot, Template } from '../api/types';
 import { categories, maxSlots, menuSlots } from '../api/template';
 
@@ -8,6 +9,8 @@ export function TemplateEditor({ template, foods, onChange }: {
     foods: Food[];
     onChange: (template: Template) => void;
 }) {
+    const nameErrorId = useId();
+    const invalidName = !template.name.trim();
     const available = [...new Set([...categories, ...foods.map(food => food.category)])];
     const count = Math.max(template.mealsPerDay, ...Object.values(template.schedule));
     const updateMenu = (index: number, menu: MenuSlot[]) => {
@@ -19,8 +22,10 @@ export function TemplateEditor({ template, foods, onChange }: {
     return (
         <fieldset>
             <legend>끼니 템플릿</legend>
-            <label>템플릿 이름 <input value={template.name}
+            <label>템플릿 이름 <input required value={template.name} aria-invalid={invalidName}
+                aria-describedby={invalidName ? nameErrorId : undefined}
                 onChange={event => onChange({ ...template, name: event.target.value })} /></label>
+            {invalidName && <p className="field-error" id={nameErrorId}>템플릿 이름을 입력해 주세요.</p>}
             <label>기본 끼니 수 <input type="number" min={0} max={maxSlots} value={template.mealsPerDay}
                 onChange={event => onChange({ ...template, mealsPerDay: bounded(event.target.value, 0) })} /></label>
             <div className="planner-settings-week">

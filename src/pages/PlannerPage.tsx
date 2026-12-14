@@ -14,42 +14,42 @@ function PlannerPage() {
 
     return (
         <>
-            <div className="card cost-card" style={{ padding: '20px', marginBottom: '20px' }}>
+            <div className="card planner-toolbar">
                 <div className="planner-settings-row">
-                    <CalendarDays size={22} color="var(--primary-color)" />
-                    <h2>식단 플래너</h2>
+                    <div className="page-heading"><CalendarDays size={20} aria-hidden="true" /><h1>식단 플래너</h1></div>
                     <div className="date-picker-group">
+                        <label htmlFor="planner-period">식단 기간</label>
                         <DatePicker selectsRange startDate={localDate(startDate)} endDate={endDate ? localDate(endDate) : null}
                             onChange={([start, end]) => {
                                 if (start) planner.setDates(dateKey(start), end ? dateKey(end) : null);
                             }}
                             dateFormat="yyyy-MM-dd" className="modern-datepicker range-picker"
-                            placeholderText="날짜 범위를 선택하세요" />
+                            id="planner-period" placeholderText="날짜 범위를 선택하세요" />
                     </div>
                 </div>
                 <div className="planner-settings-row">
-                    <select className="view-dropdown" aria-label="캘린더 보기" value={planner.viewMode}
+                    <select data-dialog-return className="view-dropdown" aria-label="캘린더 보기" value={planner.viewMode}
                         onChange={event => planner.setViewMode(event.target.value)}>
                         <option value="list">리스트형</option>
                         <option value="grid">그리드형</option>
                         <option value="calendar">달력형 (7일)</option>
                     </select>
-                    <button className="secondary-btn" onClick={planner.handleReset}>초기화</button>
-                    <button className="primary-btn pulse" onClick={() => planner.handleAutoFill()}>빈 슬롯 채우기</button>
-                    <button className="secondary-btn" onClick={planner.handleExportExcel} disabled={planner.exporting}>
-                        <Download size={16} /> {planner.exporting ? '엑셀 준비 중' : '엑셀'}
+                    <button className="danger-btn" onClick={planner.handleReset}>초기화</button>
+                    <button className="primary-btn" onClick={() => planner.handleAutoFill()}>빈 슬롯 채우기</button>
+                    <button className="secondary-btn" onClick={planner.handleExportExcel} disabled={planner.exporting} aria-busy={planner.exporting}>
+                        <Download size={16} /> {planner.exporting ? 'Excel 내보내는 중…' : 'Excel 내보내기'}
                     </button>
-                    <button className="secondary-btn" onClick={() => planner.setIsConfigOpen(true)}>생성 설정</button>
+                    <button className="secondary-btn" onClick={() => { planner.clearFeedback(); planner.setIsConfigOpen(true); }}>생성 설정</button>
                 </div>
-                {error && !isConfigOpen && <p role="alert">{error}</p>}
-                {planner.generationNotice && <p role="status">{planner.generationNotice}</p>}
+                {error && !isConfigOpen && !selectorConfig && <p role="alert">{error}</p>}
+                {planner.notice && <p role="status">{planner.notice}</p>}
             </div>
 
-            <div className="card">
+            <div className="card calendar-card">
                 <CalendarView startDate={startDate} endDate={endDate} viewMode={planner.viewMode} plan={planner.plan}
                     template={planner.template} lockedDates={planner.lockedDates} proteinTarget={planner.autoConfigs.proteinTarget} onToggleLock={planner.toggleLock}
                     onClearSlot={planner.handleClearSlot}
-                    onOpenSelector={(date, index) => planner.setSelectorConfig({ date, index })} />
+                    onOpenSelector={(date, index) => { planner.clearFeedback(); planner.setSelectorConfig({ date, index }); }} />
             </div>
 
             {isConfigOpen && (
@@ -60,7 +60,7 @@ function PlannerPage() {
             )}
 
             {selectorConfig && (
-                <RecipeSelectorModal foods={foods} currentMeal={planner.currentMeal}
+                <RecipeSelectorModal foods={foods} currentMeal={planner.currentMeal} saveError={error}
                     onSave={planner.handleSaveManualMeal} onAutoGenerate={planner.handleGetSingleAutoMeal}
                     onClose={() => planner.setSelectorConfig(null)} />
             )}
