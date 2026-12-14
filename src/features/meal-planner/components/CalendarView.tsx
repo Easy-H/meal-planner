@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import MealSlot from './MealSlot';
 import NutrientChart from './NutrientChart';
@@ -24,6 +24,7 @@ const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
 function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDates, proteinTarget, onToggleLock, onClearSlot, onOpenSelector }: CalendarViewProps) {
     const [selectedDate, setSelectedDate] = useState<string>();
+    const detailId = useId();
     const detailHeading = useRef<HTMLHeadingElement>(null);
     const calendar = viewMode === 'calendar';
     const dates = dateRange(startDate, endDate).map(date => {
@@ -40,8 +41,10 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
     const selected = calendar ? dates.find(day => day.date === selectedDate) : undefined;
     const padding = calendar ? dates[0]?.day.getDay() ?? 0 : 0;
 
+    const selectedIndex = dates.findIndex(entry => entry === selected);
+    const detailAfter = Math.min(dates.length - 1, selectedIndex + 6 - (selectedIndex + padding) % 7);
+
     useLayoutEffect(() => {
-        // Date summaries and their editor can be separated by several calendar rows.
         if (selectedDate && detailHeading.current?.getClientRects().length) detailHeading.current.focus();
     }, [selectedDate]);
 
@@ -79,29 +82,32 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
             <div className={`planner-display ${viewMode}-view`}>
                 {calendar && weekdays.map(day => <div key={day} className="calendar-weekday-header">{day}</div>)}
                 {Array.from({ length: padding }, (_, i) => <div key={i} aria-hidden="true" />)}
-                {dates.map(entry => (
-                    <div key={entry.date} className={`calendar-day${entry.crowded ? ' crowded' : ''}`}>
-                        {calendar && (
-                            <button type="button" className="day-summary" aria-pressed={selected?.date === entry.date}
-                                aria-label={`${entry.day.getMonth() + 1}월 ${entry.day.getDate()}일, 끼니 ${entry.meals.length}개 중 ${entry.filled}개 등록${entry.locked ? ', 잠김' : ''}, 상세 보기`}
-                                onClick={() => {
-                                    if (selectedDate === entry.date) detailHeading.current?.focus();
-                                    else setSelectedDate(entry.date);
-                                }}>
-                                <span>{entry.day.getMonth() + 1}/{entry.day.getDate()}</span>
-                                <small>{entry.filled}/{entry.meals.length}</small>
-                                {entry.locked && <Lock size={14} aria-hidden="true" />}
-                            </button>
+                {dates.map((entry, index) => (
+                    <Fragment key={entry.date}>
+                        <div className={`calendar-day${entry.crowded || selected === entry ? ' crowded' : ''}`}>
+                            {calendar && (
+                                <button type="button" className="day-summary" aria-expanded={selected === entry}
+                                    aria-controls={selected === entry ? detailId : undefined}
+                                    aria-label={`${entry.day.getMonth() + 1}월 ${entry.day.getDate()}일, 끼니 ${entry.meals.length}개 중 ${entry.filled}개 등록${entry.locked ? ', 잠김' : ''}, 상세 보기`}
+                                    onClick={() => {
+                                        if (selectedDate === entry.date) detailHeading.current?.focus();
+                                        else setSelectedDate(entry.date);
+                                    }}>
+                                    <span>{entry.day.getMonth() + 1}/{entry.day.getDate()}</span>
+                                    <small>{entry.filled}/{entry.meals.length}</small>
+                                    {entry.locked && <Lock size={14} aria-hidden="true" />}
+                                </button>
+                            )}
+                            {(!calendar || (!entry.crowded && selected !== entry)) && <div className="day-editor">{renderEditor(entry)}</div>}
+                        </div>
+                        {selected && index === detailAfter && (
+                            <section id={detailId} className="calendar-detail">
+                                {renderEditor(selected, true)}
+                            </section>
                         )}
-                        {(!calendar || !entry.crowded) && <div className="day-editor">{renderEditor(entry)}</div>}
-                    </div>
+                    </Fragment>
                 ))}
             </div>
-            {selected && (
-                <section className={`calendar-detail${selected.crowded ? ' crowded' : ''}`}>
-                    {renderEditor(selected, true)}
-                </section>
-            )}
         </>
     );
 }

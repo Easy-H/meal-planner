@@ -1,14 +1,14 @@
 import { CalendarDays, Download } from 'lucide-react';
-import DatePicker from 'react-datepicker';
+import { useNavigate } from 'react-router-dom';
+import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
 import CalendarView from '../features/meal-planner/components/CalendarView';
 import GeneratorConfigModal from '../features/meal-planner/components/GeneratorConfigModal';
 import RecipeSelectorModal from '../features/meal-planner/components/RecipeSelectorModal';
 import { usePlannerLogic } from '../features/meal-planner/hooks/usePlannerLogic';
-import { dateKey, localDate } from '../features/meal-planner/api/dates';
-import 'react-datepicker/dist/react-datepicker.css';
 import '../features/meal-planner/components/plannerSettings.css';
 
 function PlannerPage() {
+    const navigate = useNavigate();
     const planner = usePlannerLogic();
     const { startDate, endDate, foods, prices, error, isConfigOpen, selectorConfig } = planner;
 
@@ -17,15 +17,8 @@ function PlannerPage() {
             <div className="card planner-toolbar">
                 <div className="planner-settings-row">
                     <div className="page-heading"><CalendarDays size={20} aria-hidden="true" /><h1>식단 플래너</h1></div>
-                    <div className="date-picker-group">
-                        <label htmlFor="planner-period">식단 기간</label>
-                        <DatePicker selectsRange startDate={localDate(startDate)} endDate={endDate ? localDate(endDate) : null}
-                            onChange={([start, end]) => {
-                                if (start) planner.setDates(dateKey(start), end ? dateKey(end) : null);
-                            }}
-                            dateFormat="yyyy-MM-dd" className="modern-datepicker range-picker"
-                            id="planner-period" placeholderText="날짜 범위를 선택하세요" />
-                    </div>
+                    <PeriodPicker id="planner-period" label="식단 기간" startDate={startDate} endDate={endDate}
+                        onCommit={planner.setDates} />
                 </div>
                 <div className="planner-settings-row">
                     <select data-dialog-return className="view-dropdown" aria-label="캘린더 보기" value={planner.viewMode}
@@ -34,9 +27,13 @@ function PlannerPage() {
                         <option value="grid">그리드형</option>
                         <option value="calendar">달력형 (7일)</option>
                     </select>
-                    <button className="danger-btn" onClick={planner.handleReset}>초기화</button>
+                    <button className="danger-btn" disabled={!endDate} onClick={() => planner.handleReset('period')}>선택 기간 비우기</button>
+                    <details className="planner-more">
+                        <summary>더 보기</summary>
+                        <button className="danger-btn" onClick={() => planner.handleReset('all')}>전체 식단 삭제</button>
+                    </details>
                     <button className="primary-btn" onClick={() => planner.handleAutoFill()}>빈 슬롯 채우기</button>
-                    <button className="secondary-btn" onClick={planner.handleExportExcel} disabled={planner.exporting} aria-busy={planner.exporting}>
+                    <button className="secondary-btn" onClick={planner.handleExportExcel} disabled={planner.exporting || !endDate} aria-busy={planner.exporting}>
                         <Download size={16} /> {planner.exporting ? 'Excel 내보내는 중…' : 'Excel 내보내기'}
                     </button>
                     <button className="secondary-btn" onClick={() => { planner.clearFeedback(); planner.setIsConfigOpen(true); }}>생성 설정</button>
@@ -60,7 +57,8 @@ function PlannerPage() {
             )}
 
             {selectorConfig && (
-                <RecipeSelectorModal foods={foods} currentMeal={planner.currentMeal} saveError={error}
+                <RecipeSelectorModal date={selectorConfig.date} index={selectorConfig.index}
+                    onOpenRecipes={() => navigate('/recipes')} foods={foods} currentMeal={planner.currentMeal} saveError={error}
                     onSave={planner.handleSaveManualMeal} onAutoGenerate={planner.handleGetSingleAutoMeal}
                     onClose={() => planner.setSelectorConfig(null)} />
             )}

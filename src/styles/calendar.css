@@ -1,5 +1,4 @@
 .planner-toolbar { margin-bottom: var(--space-5); }
-.date-picker-group { display: grid; gap: var(--space-2); min-width: 0; }
 
 .planner-display {
     display: grid;
@@ -31,7 +30,8 @@
 }
 
 .calendar-detail {
-    margin-top: var(--space-4);
+    grid-column: 1 / -1;
+    margin-block: var(--space-2);
     padding: var(--space-4);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
@@ -105,7 +105,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-.day-summary[aria-pressed="true"] {
+.day-summary[aria-expanded="true"] {
     color: var(--color-primary);
     background: var(--color-selected);
     border-color: var(--color-primary);
@@ -128,6 +128,13 @@
     .calendar-view { gap: var(--space-2); }
     .calendar-view .calendar-day { border: 1px solid var(--color-border); }
     .calendar-view .day-editor { display: grid; padding: var(--space-2); }
-    .calendar-view .calendar-day:not(.crowded) .day-summary,
-    .calendar-detail:not(.crowded) { display: none; }
+    .calendar-view .calendar-day:not(.crowded) .day-summary { display: none; }
+}
+
+.planner-more { position: relative; }
+.planner-more summary {
+    display: list-item;
+    cursor: pointer;
+    min-height: var(--control-size);
+    padding: var(--space-2);
 }

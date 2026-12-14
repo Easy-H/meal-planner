@@ -18,3 +18,5 @@
 
 .toolbar-feedback { flex-basis: 100%; }
 .form-columns { min-inline-size: 0; }
+
+.period-picker { min-width: 0; }

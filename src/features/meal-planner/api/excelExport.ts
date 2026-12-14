@@ -12,6 +12,8 @@ export async function prepareExcel(plan: Plan) {
 }
 
 export async function exportExcel(plan: Plan, startDate: string, endDate: string | null) {
-    const { workbook, writeFile } = await prepareExcel(plan);
+    const scopedPlan = Object.fromEntries(Object.entries(plan).filter(([date]) =>
+        endDate && date >= startDate && date <= endDate));
+    const { workbook, writeFile } = await prepareExcel(scopedPlan);
     writeFile(workbook, `MealPlan_${startDate}_${endDate}.xlsx`);
 }

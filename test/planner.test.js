@@ -7,7 +7,6 @@ import { dateRange } from '../src/features/meal-planner/api/dates.ts';
 import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
 import { LocalRecipe } from '../src/features/recipes/api/LocalRecipe.ts';
 import { priceService } from '../src/features/inventory/api/priceService.ts';
-
 import { analyzePlan } from '../src/features/meal-planner/api/planAnalysis.ts';
 import { dailyNutrition } from '../src/features/meal-planner/api/preferences.ts';
 import { prepareExcel, exportExcel } from '../src/features/meal-planner/api/excelExport.ts';
@@ -187,9 +186,13 @@ test('exports a readable Excel file with sorted dates and aligned slots', async 
     const previousDirectory = process.cwd();
     try {
         process.chdir(parent);
-        await exportExcel(plan, saturday, monday);
-        const file = await readFile(join(parent, `MealPlan_${saturday}_${monday}.xlsx`));
-        assert.deepEqual(read(file).SheetNames, ['식단표']);
+        await exportExcel(plan, saturday, sunday);
+        const file = await readFile(join(parent, `MealPlan_${saturday}_${sunday}.xlsx`));
+        const exported = read(file);
+        assert.deepEqual(exported.SheetNames, ['식단표']);
+        assert.deepEqual(utils.sheet_to_json(exported.Sheets['식단표'], { header: 1 }), [
+            ['날짜', '식단 1', '식단 2'], [saturday, '-', beef.name]
+        ]);
     } finally {
         process.chdir(previousDirectory);
         await rm(parent, { recursive: true, force: true });

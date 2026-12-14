@@ -5,6 +5,7 @@ import { LocalRecipe } from '../../recipes/api/LocalRecipe';
 import { generatePlan } from '../api/meal-planner';
 import { readConfig, readPlan, saveConfig, savePlan } from '../api/plannerStorage';
 import { mealCount } from '../api/template';
+import { preparePlanClear } from '../api/clearPlan';
 import { makeMeal } from '../api/mealMetrics';
 import type { AutoConfigs, Food, GenerationMode, Plan } from '../api/types';
 
@@ -101,9 +102,13 @@ export function usePlannerLogic() {
         persist({ ...plan, [date]: meals }, { ...autoConfigs, lockedDates: [...lockedDates, date] });
     }
 
-    function handleReset() {
-        if (confirm('선택한 기간 밖을 포함해 잠금이 없는 모든 날짜의 끼니를 삭제하시겠습니까?')) {
-            persist(Object.fromEntries(Object.entries(plan).filter(([date]) => lockedDates.includes(date))));
+    function handleReset(scope: 'period' | 'all') {
+        if (scope === 'period' && !endDate) return;
+        const range = scope === 'period' && endDate ? { start: startDate, end: endDate } : undefined;
+        const { next, days, meals } = preparePlanClear(plan, lockedDates, range);
+        const label = range ? `${range.start} ~ ${range.end}` : '전체 날짜(선택 기간 밖 포함)';
+        if (confirm(`${label}의 잠금 해제 식단을 삭제하시겠습니까?\n삭제 대상은 ${days}일, 끼니 ${meals}개입니다.`) && meals && persist(next)) {
+            setNotice(`${days}일의 끼니 ${meals}개를 삭제했습니다.`);
         }
     }
 
@@ -120,7 +125,7 @@ export function usePlannerLogic() {
 
     return {
         foods, prices, plan, startDate, endDate, template, lockedDates, error, exporting, notice, clearFeedback,
-        setDates: (start: string, end: string | null) => persist(undefined, { ...autoConfigs, startDate: start, endDate: end }),
+        setDates: (start: string, end: string) => persist(undefined, { ...autoConfigs, startDate: start, endDate: end }),
         saveSettings: (config: AutoConfigs) => {
             if (persist(undefined, config)) {
                 setIsConfigOpen(false);
