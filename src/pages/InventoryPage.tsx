@@ -1,167 +1,106 @@
-import React, { useState, useMemo } from 'react';
-import { priceService } from '../features/inventory/api/priceService';
-import { Database, Plus, Search, Save, Trash2, Edit2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Database, Plus, Save } from 'lucide-react';
 import * as Hangul from 'hangul-js';
+import { priceService } from '../features/inventory/api/priceService';
 import IngredientFormModal from '../features/inventory/components/IngredientFormModal';
-import { Ingredient, IngredientPrices } from '../features/inventory/api/types';
+import type { Ingredient, IngredientPrices } from '../features/inventory/api/types';
+import { DataTable, type Column } from '../common/components/DataTable';
+import ListEmptyState from '../common/components/ListEmptyState';
+import RowActions from '../common/components/RowActions';
 
 function InventoryPage() {
-  const [prices, setPrices] = useState(priceService.getPrices);
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null);
+    const [prices, setPrices] = useState(priceService.getPrices);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [editor, setEditor] = useState<{ ingredient?: Ingredient } | null>(null);
+    const [notice, setNotice] = useState('');
+    const [error, setError] = useState('');
+    const searchInput = useRef<HTMLInputElement>(null);
+    const addButton = useRef<HTMLButtonElement>(null);
 
-  // 가격 정보가 있는 모든 재료 리스트
-  const allIngredients = useMemo(() => Object.keys(prices).sort(), [prices]);
-
-  const handleSaveIngredient = (oldName: string | undefined, data: Ingredient) => {
-    const { name, ...details } = data;
-    
-    setPrices(prev => {
-      const next: IngredientPrices = { ...prev };
-      // 이름을 변경한 경우 이전 키 삭제
-      if (oldName && oldName !== name) {
-        delete next[oldName];
-      }
-      next[name] = details;
-      return next;
+    const ingredients = Object.keys(prices).sort().map(name => {
+        const entry = prices[name];
+        const detail = typeof entry === 'number'
+            ? { purchasePrice: entry, purchaseWeight: 100, carbs: 0, protein: 0, fat: 0 }
+            : entry;
+        return {
+            name, ...detail,
+            carbs: detail.carbs ?? 0,
+            protein: detail.protein ?? 0,
+            fat: detail.fat ?? 0
+        };
     });
-    
-    setIsModalOpen(false);
-    setEditingIngredient(null);
-  };
+    const filtered = ingredients.filter(item => !searchTerm || Hangul.search(item.name, searchTerm) >= 0);
 
-  const handleAddIngredient = () => {
-    setEditingIngredient(null);
-    setIsModalOpen(true);
-  };
-
-  const handleDeleteIngredient = (name: string) => {
-    if (window.confirm(`'${name}' 식재료를 삭제하시겠습니까?`)) {
-      setPrices(prev => {
-        const newPrices: IngredientPrices = { ...prev };
-        delete newPrices[name];
-        return newPrices;
-      });
+    function updateDraft(updated: IngredientPrices, message: string) {
+        setPrices(updated);
+        setError('');
+        setNotice(message);
     }
-  };
 
-  const openEditModal = (name: string) => {
-    const entry = prices[name];
-    const details = typeof entry === 'number'
-      ? { purchasePrice: entry, purchaseWeight: 100, carbs: 0, protein: 0, fat: 0 }
-      : entry;
-    setEditingIngredient({ name, ...details });
-    setIsModalOpen(true);
-  };
+    function handleSaveIngredient(oldName: string | undefined, data: Ingredient) {
+        const { name, ...details } = data;
+        const next = { ...prices, [name]: details };
+        if (oldName && oldName !== name) delete next[oldName];
+        updateDraft(next, '목록에 반영했습니다. 저장 버튼으로 변경사항을 저장하세요.');
+        setEditor(null);
+    }
 
-  const handleSave = () => {
-    priceService.savePrices(prices);
-    alert("식재료 사전이 업데이트되었습니다.");
-  };
+    function handleDelete(name: string) {
+        if (!window.confirm(`‘${name}’ 식재료를 목록에서 삭제하시겠습니까?`)) return;
+        const next = { ...prices };
+        delete next[name];
+        updateDraft(next, '목록에서 삭제했습니다. 저장 버튼으로 변경사항을 저장하세요.');
+        addButton.current?.focus();
+    }
 
-  const filteredIngredients = useMemo(() => {
-    if (!searchTerm) return allIngredients;
-    return allIngredients.filter(ing => 
-      Hangul.search(ing, searchTerm) >= 0
+    function handleSave() {
+        setNotice('');
+        try {
+            priceService.savePrices(prices);
+            setError('');
+            setNotice('식재료 사전을 저장했습니다.');
+        } catch {
+            setError('식재료 사전을 저장하지 못했습니다. 저장 버튼을 눌러 다시 시도해 주세요.');
+        }
+    }
+
+    const columns: Column<Ingredient>[] = [
+        { header: '식재료명', sticky: true, render: item => item.name },
+        { header: '구매가 (₩)', numeric: true, render: item => item.purchasePrice.toLocaleString('ko-KR') },
+        { header: '구매 중량 (g)', numeric: true, render: item => item.purchaseWeight.toLocaleString('ko-KR') },
+        { header: '탄수화물 (g/100g)', numeric: true, render: item => item.carbs },
+        { header: '단백질 (g/100g)', numeric: true, render: item => item.protein },
+        { header: '지방 (g/100g)', numeric: true, render: item => item.fat },
+        { header: '관리', render: item => <RowActions name={item.name}
+            onEdit={() => setEditor({ ingredient: item })} onDelete={() => handleDelete(item.name)} /> }
+    ];
+
+    return (
+        <div className="page-container">
+            <div className="card list-toolbar">
+                <div className="page-heading"><Database aria-hidden="true" /><h1>식재료 사전</h1></div>
+                <label className="form-group">식재료 검색
+                    <input ref={searchInput} type="search" value={searchTerm}
+                        onChange={event => setSearchTerm(event.target.value)} />
+                </label>
+                <button ref={addButton} data-dialog-return className="secondary-btn" onClick={() => setEditor({})}>
+                    <Plus /> 식재료 추가
+                </button>
+                <button className="primary-btn" onClick={handleSave}><Save /> 저장</button>
+                {notice && <p className="toolbar-feedback" role="status">{notice}</p>}
+                {error && <p className="toolbar-feedback" role="alert">{error}</p>}
+            </div>
+            <div className="card">
+                {filtered.length > 0 ? (
+                    <DataTable label="식재료 목록" data={filtered} columns={columns} rowKey={item => item.name} />
+                ) : (
+                    <ListEmptyState empty={!ingredients.length} itemName="식재료" onAdd={() => setEditor({})}
+                        onReset={() => { setSearchTerm(''); searchInput.current?.focus(); }} />
+                )}
+            </div>
+            {editor && <IngredientFormModal {...editor} onSave={handleSaveIngredient} onClose={() => setEditor(null)} />}
+        </div>
     );
-  }, [allIngredients, searchTerm]);
-
-  return (
-    <div className="page-container">
-      <div className="card toolbar-card" style={{ marginBottom: '20px' }}>
-        <div className="toolbar" style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginRight: '10px' }}>
-            <Database size={20} color="var(--primary-color)" />
-            <h3 style={{ whiteSpace: 'nowrap' }}>식재료 사전</h3>
-          </div>
-          <div style={{ position: 'relative', flex: '1 1 250px' }}>
-            <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input 
-              type="text"
-              placeholder="재료 이름으로 검색..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ width: '100%', paddingLeft: '40px' }}
-            />
-          </div>
-          <button className="secondary-btn" onClick={handleAddIngredient} style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, whiteSpace: 'nowrap' }}>
-            <Plus size={16} /> 신규 재료
-          </button>
-          <button className="primary-btn" onClick={handleSave} style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, whiteSpace: 'nowrap' }}>
-            <Save size={16} /> 저장
-          </button>
-        </div>
-      </div>
-
-      <div className="card table-card" style={{ overflow: 'hidden' }}>
-        <div className="table-container" style={{ maxHeight: '60vh', border: 'none' }}>
-          <table className="cost-table">
-            <thead>
-              <tr>
-                <th className="sticky-col" style={{ width: '200px', minWidth: '200px' }}>식재료명</th>
-                <th style={{ width: '120px' }}>구매가 (₩)</th>
-                <th style={{ width: '100px' }}>중량 (g)</th>
-                <th style={{ width: '100px' }}>탄수 (100g)</th>
-                <th style={{ width: '100px' }}>단백 (100g)</th>
-                <th style={{ width: '100px' }}>지방 (100g)</th>
-                <th className="sticky-col-right" style={{ width: '100px', minWidth: '100px' }}>관리</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredIngredients.map(ing => {
-                const item = prices[ing];
-                const isObj = typeof item === 'object' && item !== null;
-                // 객체가 아닐 경우(레거시 숫자 데이터)를 위한 변환 로직
-                const data = isObj ? item : { 
-                  purchasePrice: typeof item === 'number' ? item : 0, 
-                  purchaseWeight: 100, carbs: 0, protein: 0, fat: 0 
-                };
-
-                return (
-                  <tr key={ing}>
-                    <td className="sticky-col font-semibold" style={{ textAlign: 'left', paddingLeft: '20px' }}>
-                      {ing}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>₩{data.purchasePrice.toLocaleString()}</td>
-                    <td style={{ textAlign: 'right' }}>{data.purchaseWeight.toLocaleString()}g</td>
-                    <td style={{ textAlign: 'center' }}>{data.carbs}g</td>
-                    <td style={{ textAlign: 'center' }}>{data.protein}g</td>
-                    <td style={{ textAlign: 'center' }}>{data.fat}g</td>
-                  <td className="sticky-col-right">
-                    <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
-                      <button 
-                        style={{ color: 'var(--primary-color)', background: 'none', cursor: 'pointer', padding: '4px' }} 
-                        onClick={() => openEditModal(ing)}
-                        title="수정"
-                      >
-                        <Edit2 size={16} />
-                      </button>
-                      <button 
-                        className="del-text" 
-                        onClick={() => handleDeleteIngredient(ing)} 
-                        style={{ color: '#ff5252', background: 'none', cursor: 'pointer', padding: '4px' }}
-                        title="삭제"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {isModalOpen && (
-        <IngredientFormModal 
-          ingredient={editingIngredient}
-          onSave={handleSaveIngredient}
-          onClose={() => { setIsModalOpen(false); setEditingIngredient(null); }}
-        />
-      )}
-    </div>
-  );
 }
+
 export default InventoryPage;

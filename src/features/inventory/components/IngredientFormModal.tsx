@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Save } from 'lucide-react';
-import { Ingredient } from '../api/types';
+import { useId, useState, type FormEvent } from 'react';
+import Dialog from '../../../common/components/Dialog';
+import type { Ingredient } from '../api/types';
 
 interface Props {
     ingredient?: Ingredient | null;
@@ -8,89 +8,85 @@ interface Props {
     onClose: () => void;
 }
 
-function IngredientFormModal({ ingredient, onSave, onClose }: Props) {
-    const [formData, setFormData] = useState<Ingredient>(() => ({
-        name: ingredient?.name ?? '',
-        purchasePrice: ingredient?.purchasePrice ?? 0,
-        purchaseWeight: ingredient?.purchaseWeight ?? 100,
-        carbs: ingredient?.carbs ?? 0,
-        protein: ingredient?.protein ?? 0,
-        fat: ingredient?.fat ?? 0
-    }));
+const purchaseFields = [
+    { key: 'purchasePrice', label: '구매 가격 (₩)', min: 0, initial: 0 },
+    { key: 'purchaseWeight', label: '구매 중량 (g)', min: 0.01, initial: 100 }
+] as const;
+const nutritionFields = [
+    { key: 'carbs', label: '탄수화물 (g)', min: 0, initial: 0 },
+    { key: 'protein', label: '단백질 (g)', min: 0, initial: 0 },
+    { key: 'fat', label: '지방 (g)', min: 0, initial: 0 }
+] as const;
+const fields = [...purchaseFields, ...nutritionFields];
+type NumericField = typeof fields[number];
 
-    const handleChange = (field: keyof Ingredient, value: string) => {
-        setFormData(prev => ({ ...prev, [field]: field === 'name' ? value : Number(value) || 0 }));
-    };
+export default function IngredientFormModal({ ingredient, onSave, onClose }: Props) {
+    const id = useId();
+    const [name, setName] = useState(ingredient?.name ?? '');
+    const [values, setValues] = useState(() => Object.fromEntries(fields.map(field =>
+        [field.key, String(ingredient?.[field.key] ?? field.initial)])));
+    const [submitted, setSubmitted] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!formData.name.trim()) return alert("식재료 이름을 입력해주세요.");
-        onSave(ingredient?.name, formData);
-    };
+    function numberError({ key, min }: NumericField) {
+        if (!values[key].trim()) return '값을 입력해 주세요.';
+        if (!Number.isFinite(Number(values[key])) || Number(values[key]) < min) return `${min} 이상의 수를 입력해 주세요.`;
+        return '';
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setSubmitted(true);
+        const invalid = !name.trim() ? 'name' : fields.find(field => numberError(field))?.key;
+        if (invalid) {
+            event.currentTarget.querySelector<HTMLInputElement>(`[name="${invalid}"]`)?.focus();
+            return;
+        }
+        onSave(ingredient?.name, {
+            name: name.trim(), purchasePrice: Number(values.purchasePrice), purchaseWeight: Number(values.purchaseWeight),
+            carbs: Number(values.carbs), protein: Number(values.protein), fat: Number(values.fat)
+        });
+    }
+
+    function renderNumber(field: NumericField) {
+        const fieldId = `${id}-${field.key}`;
+        const error = submitted ? numberError(field) : '';
+        return (
+            <div className="form-group" key={field.key}>
+                <label htmlFor={fieldId}>{field.label}</label>
+                <input id={fieldId} name={field.key} type="number" step="any" min={field.min} required
+                    value={values[field.key]} aria-invalid={Boolean(error)} aria-describedby={error ? `${fieldId}-error` : undefined}
+                    onChange={event => setValues(previous => ({ ...previous, [field.key]: event.target.value }))} />
+                {error && <p className="field-error" id={`${fieldId}-error`}>{error}</p>}
+            </div>
+        );
+    }
+
+    const nameError = submitted && !name.trim();
+    const invalid = nameError || (submitted && fields.some(field => numberError(field)));
 
     return (
-        <div className="modal-overlay">
-            <div className="modal-content card">
-                <h2>{ingredient ? '식재료 수정' : '식재료 등록'}</h2>
-
-                <form onSubmit={handleSubmit}>
-                    <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <label style={{ width: '100px', fontSize: '0.9rem', fontWeight: '600' }}>식재료명</label>
-                        <input 
-                            type="text" 
-                            value={formData.name} 
-                            onChange={e => handleChange('name', e.target.value)} 
-                            placeholder="예: 삼겹살" 
-                            style={{ flex: 1 }}
-                        />
-                    </div>
-
-                    <div className="purchase-section">
-                        <div className="section-header">
-                            <h3>구매 정보</h3>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <label style={{ width: '100px', fontSize: '0.85rem' }}>구매 가격 (₩)</label>
-                                <input type="number" min="0" step="any" required value={formData.purchasePrice} onChange={e => handleChange('purchasePrice', e.target.value)} style={{ flex: 1 }} />
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <label style={{ width: '100px', fontSize: '0.85rem' }}>구매 중량 (g)</label>
-                                <input type="number" min="0.01" step="any" required value={formData.purchaseWeight} onChange={e => handleChange('purchaseWeight', e.target.value)} style={{ flex: 1 }} />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="nutrition-section">
-                        <div className="section-header">
-                            <h3>영양 정보 (100g당)</h3>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <label style={{ width: '100px', fontSize: '0.8rem' }}>탄수화물 (g)</label>
-                                <input type="number" min="0" step="any" required value={formData.carbs} onChange={e => handleChange('carbs', e.target.value)} style={{ flex: 1 }} />
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <label style={{ width: '100px', fontSize: '0.8rem' }}>지방 (g)</label>
-                                <input type="number" min="0" step="any" required value={formData.fat} onChange={e => handleChange('fat', e.target.value)} style={{ flex: 1 }} />
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <label style={{ width: '100px', fontSize: '0.8rem' }}>단백질 (g)</label>
-                                <input type="number" min="0" step="any" required value={formData.protein} onChange={e => handleChange('protein', e.target.value)} style={{ flex: 1 }} />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="modal-actions">
-                        <button type="button" className="secondary-btn" onClick={onClose}>취소</button>
-                        <button type="submit" className="primary-btn">
-                            <Save size={16} /> 저장
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <Dialog title={ingredient ? '식재료 수정' : '식재료 등록'} onClose={onClose}>
+            <form noValidate onSubmit={submit}>
+                <div className="form-group">
+                    <label htmlFor={`${id}-name`}>식재료명</label>
+                    <input id={`${id}-name`} name="name" required value={name} onChange={event => setName(event.target.value)}
+                        aria-invalid={nameError} aria-describedby={nameError ? `${id}-name-error` : undefined} />
+                    {nameError && <p className="field-error" id={`${id}-name-error`}>식재료 이름을 입력해 주세요.</p>}
+                </div>
+                <fieldset className="form-columns">
+                    <legend>구매 정보</legend>
+                    {purchaseFields.map(renderNumber)}
+                </fieldset>
+                <fieldset className="form-columns">
+                    <legend>영양 정보 (100g당)</legend>
+                    {nutritionFields.map(renderNumber)}
+                </fieldset>
+                {invalid && <p role="alert">표시된 입력값을 확인해 주세요.</p>}
+                <div className="modal-actions">
+                    <button type="button" className="secondary-btn" onClick={onClose}>취소</button>
+                    <button type="submit" className="primary-btn">목록에 적용</button>
+                </div>
+            </form>
+        </Dialog>
     );
 }
-
-export default IngredientFormModal;

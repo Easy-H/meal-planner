@@ -1,59 +1,44 @@
-import React from 'react';
+import type { ReactNode } from 'react';
 
 export type Column<T> = {
     header: string;
-    render: (item: T) => React.ReactNode;
-    headerStyle?: React.CSSProperties;
-    cellStyle?: React.CSSProperties;
-    headerClassName?: string;
-    cellClassName?: string;
-}
+    render: (item: T) => ReactNode;
+    numeric?: boolean;
+    sticky?: boolean;
+};
 
 type DataTableProps<T> = {
+    label: string;
     data: T[];
     columns: Column<T>[];
-    className?: string;
-    emptyMessage?: string;
     rowKey: (item: T) => string | number;
-}
+};
 
-export function DataTable<T>({ 
-    data, 
-    columns, 
-    className = "cost-table", 
-    emptyMessage = "데이터가 없습니다.", 
-    rowKey 
-}: DataTableProps<T>) {
+export function DataTable<T>({ label, data, columns, rowKey }: DataTableProps<T>) {
     return (
-        <table className={className}>
-            <thead>
-                <tr>
-                    {columns.map((col, idx) => (
-                        <th key={idx} style={col.headerStyle} className={col.headerClassName}>
-                            {col.header}
-                        </th>
-                    ))}
-                </tr>
-            </thead>
-            <tbody>
-                {data.length > 0 ? (
-                    data.map((item) => (
+        <div className="table-container" role="region" aria-label={label} tabIndex={0}>
+            <table className="cost-table">
+                <thead>
+                    <tr>
+                        {columns.map(({ header, numeric, sticky }) => (
+                            <th key={header} scope="col" className={numeric ? 'numeric' : sticky ? 'sticky-col' : undefined}>
+                                {header}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {data.map(item => (
                         <tr key={rowKey(item)}>
-                            {columns.map((col, idx) => (
-                                <td key={idx} style={col.cellStyle} className={col.cellClassName}>
-                                    {col.render(item)}
+                            {columns.map(({ header, render, numeric, sticky }) => (
+                                <td key={header} className={numeric ? 'numeric' : sticky ? 'sticky-col' : undefined}>
+                                    {render(item)}
                                 </td>
                             ))}
                         </tr>
-                    ))
-                ) : (
-                    <tr>
-                        <td colSpan={columns.length} style={{ textAlign: 'center', padding: '40px', color: '#999' }}>
-                            {emptyMessage}
-                        </td>
-                    </tr>
-                )}
-            </tbody>
-        </table>
+                    ))}
+                </tbody>
+            </table>
+        </div>
     );
 }

@@ -25,7 +25,8 @@ function PriceManager({ prices, setPrices }: PriceManagerProps) {
             render: ([name]) => name 
         },
         { 
-            header: "가격", 
+            header: "가격",
+            numeric: true,
             render: ([, price]) => {
                 // IngredientPrices는 number이거나 상세 객체일 수 있음
                 const val = typeof price === 'number' ? price : (price?.purchasePrice ?? 0);
@@ -53,13 +54,12 @@ function PriceManager({ prices, setPrices }: PriceManagerProps) {
                 <input type="number" placeholder="가격" value={newItem.price} onChange={e => setNewItem({...newItem, price: e.target.value})} />
                 <button onClick={handleAdd}>등록/수정</button>
             </div>
-            <DataTable 
+            {Object.keys(prices).length ? <DataTable
                 data={Object.entries(prices)}
                 columns={columns}
-                className="price-table"
+                label="재료 원가 목록"
                 rowKey={([name]) => name}
-                emptyMessage="등록된 재료가 없습니다."
-            />
+            /> : <p>등록된 재료가 없습니다.</p>}
         </div>
     );
 }
