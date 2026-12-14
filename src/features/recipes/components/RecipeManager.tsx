@@ -54,7 +54,7 @@ export default function RecipeManager({ foods, notice, error, onEdit, onDelete, 
                         {[...new Set([...styles, style])].filter(Boolean).map(value => <option key={value}>{value}</option>)}
                     </select>
                 </label>
-                <button data-dialog-return className="primary-btn" onClick={() => onAdd(searchTerm)}><Plus /> 레시피 추가</button>
+                <button data-dialog-return className="primary-btn" onClick={() => onAdd(searchTerm)}><Plus aria-hidden="true" /> 레시피 추가</button>
                 {notice && <p className="toolbar-feedback" role="status">{notice}</p>}
                 {error && <p className="toolbar-feedback" role="alert">{error}</p>}
             </header>
@@ -62,7 +62,7 @@ export default function RecipeManager({ foods, notice, error, onEdit, onDelete, 
                 {filteredFoods.length > 0 ? (
                     <DataTable mobileDetailsLabel="포함 재료" label="레시피 목록" data={filteredFoods} columns={columns} rowKey={food => food.id} />
                 ) : (
-                    <ListEmptyState empty={!foods.length} itemName="레시피" onAdd={() => onAdd('')} onReset={() => {
+                    <ListEmptyState empty={!foods.length} itemName="레시피" onReset={() => {
                         setSearchTerm('');
                         setCategory('');
                         setStyle('');
