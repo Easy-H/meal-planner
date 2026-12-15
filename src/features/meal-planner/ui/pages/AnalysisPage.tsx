@@ -2,7 +2,7 @@ import { getNutritionTargets } from '../../domain/conditions';
 import { useState, useMemo } from 'react';
 import PeriodPicker from '../components/PeriodPicker';
 import IngredientFormModal from '../../../inventory/components/IngredientFormModal';
-import type { Ingredient } from '../../../inventory/api/types';
+import type { Ingredient } from '../../../../common/models/ingredient';
 import { DataTable, type Column } from '../../../../common/components/DataTable';
 import { priceSaveError, priceService, withIngredient } from '../../../inventory/api/priceService';
 import NutrientChart from '../components/NutrientChart';

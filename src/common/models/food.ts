@@ -1,4 +1,4 @@
-import { isRecord, nonnegative } from '../../../common/api/localData';
+import { isRecord, nonnegative } from '../validation';
 
 export interface Food {
     id?: string | number;

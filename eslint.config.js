@@ -32,6 +32,39 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
+    files: ['src/common/search/**/*.{js,jsx,ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '(?:^|/)(?:features|pages)(?:/|$)',
+          message: '공통 탐색은 기능 모듈과 화면에 의존할 수 없습니다.',
+        }],
+      }],
+    },
+  },
+  {
+    files: ['src/features/meal-planner/domain/**/*.{js,jsx,ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '(?:^|/)(?:adapters|ui|api|inventory|recipes|pages)(?:/|$)',
+          message: '식단 도메인은 저장 및 화면 계층에 의존할 수 없습니다.',
+        }],
+      }],
+    },
+  },
+  {
+    files: ['src/features/meal-planner/adapters/**/*.{js,jsx,ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '(?:^|/)(?:ui|pages)(?:/|$)',
+          message: '식단 어댑터는 화면 계층에 의존할 수 없습니다.',
+        }],
+      }],
+    },
+  },
+  {
     files: ['test/**/*.js'],
     languageOptions: { globals: globals.node },
   },

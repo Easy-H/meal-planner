@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import IconButton from '../../../common/components/IconButton';
 import Dialog from '../../../common/components/Dialog';
-import type { Food } from '../api/types';
+import type { Food } from '../../../common/models/food';
 import type { Recipe } from '../api/LocalRecipe';
 
 interface IngredientRow {

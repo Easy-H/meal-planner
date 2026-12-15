@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { priceService } from '../api/priceService';
 import { DataTable, Column } from '../../../common/components/DataTable';
-import { IngredientPrices } from '../api/types';
+import { IngredientPrices } from '../../../common/models/ingredient';
 
 interface PriceManagerProps {
     prices: IngredientPrices;

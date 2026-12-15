@@ -1,5 +1,5 @@
 import { searchAssignments } from '../../../common/search/searchAssignments';
-import type { IngredientPrices } from '../../inventory/api/types';
+import type { IngredientPrices } from '../../../common/models/ingredient';
 import { checkMeal, positionLabel } from './constraint';
 import { isConditionList, nutritionRule } from './conditions';
 import { makeConditionEvaluator } from './conditionEvaluation';

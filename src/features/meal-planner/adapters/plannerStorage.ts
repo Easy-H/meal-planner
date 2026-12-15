@@ -1,6 +1,6 @@
 import { isRecord, localData, nonnegative } from '../../../common/api/localData';
-import { isFood } from '../../recipes/api/types';
-import type { IngredientPrices } from '../../inventory/api/types';
+import { isFood } from '../../../common/models/food';
+import type { IngredientPrices } from '../../../common/models/ingredient';
 import { isDateKey } from '../domain/dates';
 import { isConditionList, newCondition } from '../domain/conditions';
 import { makeMeal } from '../domain/mealMetrics';

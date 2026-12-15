@@ -1,4 +1,4 @@
-import type { IngredientPrices } from '../../inventory/api/types';
+import type { IngredientPrices } from '../../../common/models/ingredient';
 import { ingredientMetrics } from './mealMetrics';
 import type { Plan } from './types';
 

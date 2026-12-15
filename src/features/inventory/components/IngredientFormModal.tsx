@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import Dialog from '../../../common/components/Dialog';
-import type { Ingredient } from '../api/types';
+import type { Ingredient } from '../../../common/models/ingredient';
 
 interface Props {
     ingredient?: Ingredient | null;

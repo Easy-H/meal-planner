@@ -5,7 +5,7 @@ import { useBlocker } from 'react-router-dom';
 import InventoryLeaveDialog from '../features/inventory/components/InventoryLeaveDialog';
 import { priceSaveError, priceService, samePrices, withIngredient } from '../features/inventory/api/priceService';
 import IngredientFormModal from '../features/inventory/components/IngredientFormModal';
-import type { Ingredient, IngredientPrices } from '../features/inventory/api/types';
+import type { Ingredient, IngredientPrices } from '../common/models/ingredient';
 import { DataTable, type Column } from '../common/components/DataTable';
 import ListEmptyState from '../common/components/ListEmptyState';
 import RowActions from '../common/components/RowActions';

@@ -1,4 +1,4 @@
-import type { Food } from '../../recipes/api/types';
+import type { Food } from '../../../common/models/food';
 
 export type { Food };
 

@@ -1,5 +1,5 @@
-import { isFood } from './types';
-import type { Food } from './types';
+import { isFood } from '../../../common/models/food';
+import type { Food } from '../../../common/models/food';
 import { localData } from '../../../common/api/localData';
 
 /**

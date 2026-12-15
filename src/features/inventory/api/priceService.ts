@@ -1,5 +1,5 @@
 import { isRecord, localData, nonnegative } from '../../../common/api/localData';
-import type { Ingredient, IngredientPrices } from './types';
+import type { Ingredient, IngredientPrices } from '../../../common/models/ingredient';
 
 const prices = localData('mp_prices', (value): value is IngredientPrices =>
     isRecord(value) && Object.values(value).every(entry => nonnegative(entry) ||

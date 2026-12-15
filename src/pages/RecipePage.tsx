@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LocalRecipe as recipeService, type Recipe } from '../features/recipes/api/LocalRecipe';
 import RecipeManager from '../features/recipes/components/RecipeManager';
 import RecipeFormModal from '../features/recipes/components/RecipeFormModal';
-import type { Food } from '../features/recipes/api/types';
+import type { Food } from '../common/models/food';
 
 function RecipePage() {
     const [foods, setFoods] = useState(recipeService.getRecipes);
