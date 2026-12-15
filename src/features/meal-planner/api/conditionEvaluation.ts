@@ -67,7 +67,7 @@ export function makeConditionEvaluator(
 
     return {
         ordered,
-        evaluate(chosen: CheckedMeal[]) {
+        evaluate(chosen: readonly CheckedMeal[]) {
             const complete = chosen.length === scheduled.length;
             const meals = [...preserved, ...chosen, ...scheduled.slice(chosen.length).flatMap(({ order }) => {
                 const meal = fixed.get(order);

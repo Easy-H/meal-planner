@@ -172,3 +172,26 @@ test('checks the recommended meal and its date against the new budget limits', (
         /2번째 끼니의 예산/);
     assert.match(generate({ conditions: [dayCap, budget(200)] }, previous, [bean], 'fill', target).error, /기간 예산/);
 });
+
+test('keeps the first meal when preferred scores tie', () => {
+    const other = { ...bean, id: 42, name: '콩조림' };
+    const settings = { endDate: saturday, conditions: [protein(1)],
+        templates: [{ ...template, mealsPerDay: 1 }] };
+    for (const foods of [[bean, other], [other, bean]]) {
+        assert.equal(generate(settings, {}, foods).plan[saturday][0].items[0].id, foods[0].id);
+    }
+});
+
+test('returns an unlimited result when the meal at attempt 25,000 is optimal', () => {
+    const pool = (category, size) => Array.from({ length: size }, (_, index) => ({
+        ...bean, id: index, category, name: category + index,
+        ingredients: index === size - 1 ? { 콩: 100 } : { 고가: 100 }
+    }));
+    const main = pool('메인반찬', 100);
+    const side = pool('밑반찬', 250);
+    const settings = { endDate: saturday, conditions: [budget(0, 'normal')],
+        templates: [{ ...template, mealsPerDay: 1, menus: [[...menu, { category: '밑반찬' }]] }] };
+    const result = generate(settings, {}, [...main, ...side]);
+    assert.equal(result.limited, false);
+    assert.deepEqual(result.plan[saturday][0].items, [main.at(-1), side.at(-1)]);
+});

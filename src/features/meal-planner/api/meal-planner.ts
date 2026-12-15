@@ -1,10 +1,11 @@
+import { searchAssignments } from '../../../common/search/searchAssignments';
 import type { IngredientPrices } from '../../inventory/api/types';
 import { checkMeal, positionLabel } from './constraint';
 import { isConditionList, nutritionRule } from './conditions';
 import { makeConditionEvaluator } from './conditionEvaluation';
 import type { CheckedMeal, Position } from './constraint';
 import { dateRange } from './dates';
-import { candidatePools, compareScores, mealCandidates } from './mealCandidates';
+import { candidatePools, mealCandidates } from './mealCandidates';
 import { makeMeal, mealMetrics } from './mealMetrics';
 import { matchesFixedMenus, matchesRecipe, mealCount, menuSlots } from './template';
 import type { AutoConfigs, Food, GenerationMode, NutritionRule, Plan } from './types';
@@ -84,25 +85,17 @@ export function generatePlan(
     if (baseline.violations.length) return { error: baseline.violations.join(' ') };
     if (!scheduled.length) return { plan: result, warning: baseline.warning };
 
-    const chosen: CheckedMeal[] = [];
     const heuristics = evaluator.ordered.flatMap<NutritionRule | { type: 'repetition' }>(condition =>
         condition.type === 'repetition' ? condition : nutritionRule(condition) ?? []);
     const usesRepetition = heuristics.some(condition => condition.type === 'repetition');
     const nutritionByFood = heuristics.some(condition => condition.type !== 'repetition')
         ? new Map(foods.map(food => [food, mealMetrics([food], prices).nutrition])) : undefined;
-    let best: CheckedMeal[] | undefined;
-    let bestScore: number[] | undefined;
-    let bestWarning = '';
-    const iterators: Generator<Food[]>[] = [];
-    let attempts = 0;
-    let depth = 0;
-    const failures = new Set<string>();
-    const retainFailures = (reasons: string[]) => {
-        for (const reason of reasons) if (failures.size < 8) failures.add(reason);
-    };
-    while (depth >= 0 && attempts < searchLimit) {
-        const position = scheduled[depth];
-        if (!iterators[depth]) {
+    const search = searchAssignments<Position, CheckedMeal, string>({
+        steps: scheduled,
+        maxAttempts: searchLimit,
+        maxFailureReasons: 8,
+        isOptimal: score => score.every(value => value === 0),
+        candidates(position, chosen) {
             const slots = menuSlots(template, position.index);
             const usage = new Map<string, number>();
             if (usesRepetition) {
@@ -123,45 +116,27 @@ export function generatePlan(
                 const slot = slots[empty];
                 return { error: `${positionLabel(position)}에 사용할 레시피가 없습니다. (${slot?.recipeId ?? slot?.category ?? '메뉴 슬롯 없음'})` };
             }
-            iterators[depth] = mealCandidates(pools);
+            return { iterator: checkedCandidates(pools, position) };
+        },
+        evaluate(chosen) {
+            const { score, violations, warning } = evaluator.evaluate(chosen);
+            return { score, violations, metadata: warning };
         }
+    });
 
-        const next = iterators[depth].next();
-        if (next.done) {
-            iterators.pop();
-            depth--;
-            chosen.pop();
-            continue;
+    function* checkedCandidates(pools: Food[][], position: Position) {
+        for (const items of mealCandidates(pools)) {
+            yield checkMeal(position, makeMeal(items, prices), prices, rules);
         }
-
-        attempts++;
-        chosen.push(checkMeal(position, makeMeal(next.value, prices), prices, rules));
-        const { score, violations, warning } = evaluator.evaluate(chosen);
-        if (violations.length) {
-            retainFailures(violations);
-            chosen.pop();
-            continue;
-        }
-        if (chosen.length === scheduled.length) {
-            if (!bestScore || compareScores(score, bestScore) < 0) {
-                best = [...chosen];
-                bestScore = score;
-                bestWarning = warning;
-            }
-            chosen.pop();
-            if (score.every(value => value === 0)) break;
-            continue;
-        }
-        depth++;
     }
 
-    if (!best) {
-        const reasons = [
-            attempts >= searchLimit ? '탐색 한도 내에서 필수 조건을 충족하는 조합을 찾지 못했습니다.' : '필수 조건을 충족하는 조합이 없습니다.',
-            ...failures
-        ];
-        return { error: reasons.filter(Boolean).join(' ') };
+    if (search.reason === 'inputError') return { error: search.error };
+    if (!search.best) {
+        const reason = search.reason === 'limit'
+            ? '탐색 한도 내에서 필수 조건을 충족하는 조합을 찾지 못했습니다.'
+            : '필수 조건을 충족하는 조합이 없습니다.';
+        return { error: [reason, ...search.failures].filter(Boolean).join(' ') };
     }
-    for (const entry of best) result[entry.date][entry.index] = entry.meal;
-    return { plan: result, warning: bestWarning, limited: attempts >= searchLimit && !bestScore?.every(value => value === 0) };
+    for (const entry of search.best.assignments) result[entry.date][entry.index] = entry.meal;
+    return { plan: result, warning: search.best.metadata, limited: search.reason === 'limit' };
 }
