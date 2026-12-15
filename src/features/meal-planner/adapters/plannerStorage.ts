@@ -1,7 +1,7 @@
 import { isRecord, localData, nonnegative } from '../../../common/api/localData';
 import { isFood } from '../../../common/models/food';
 import type { IngredientPrices } from '../../../common/models/ingredient';
-import { isDateKey } from '../domain/dates';
+import { dateKey, isDateKey } from '../domain/dates';
 import { isConditionList, newCondition } from '../domain/conditions';
 import { customSlotCount, withCustomSlotCount } from '../domain/planSlots';
 import { makeMeal } from '../domain/mealMetrics';
@@ -10,13 +10,12 @@ import type { AutoConfigs, Food, GenerationCondition, IngredientRule, Plan, Temp
 
 const legacyPriorities = ['repetition', 'protein'] as const;
 
-const defaults: AutoConfigs = {
+const defaults: Omit<AutoConfigs, 'startDate' | 'endDate'> = {
     conditions: [newCondition('budget', 'budget'), newCondition('repetition', 'repetition')],
     templates: [{ name: '기본', mealsPerDay: 3, schedule: { 0: 0, 6: 2 }, menus: [] }],
     templateIndex: 0,
     lockedDates: [],
-    startDate: '2026-03-24',
-    endDate: '2026-03-30'
+    useDefaultPeriod: true
 };
 
 function slotCount(value: unknown): value is number {
@@ -37,7 +36,8 @@ function isTemplate(value: unknown): value is Template {
 
 function isConfig(value: unknown): value is Record<string, unknown> {
     if (!isRecord(value) || !isDateKey(value.startDate) ||
-        !(value.endDate === null || isDateKey(value.endDate))) return false;
+        !(value.endDate === null || isDateKey(value.endDate)) ||
+        !(value.useDefaultPeriod === undefined || typeof value.useDefaultPeriod === 'boolean')) return false;
 
     const common = Array.isArray(value.templates) && value.templates.length > 0 && value.templates.every(isTemplate) &&
         slotCountIndex(value.templateIndex, value.templates.length) &&
@@ -99,7 +99,14 @@ const planData = localData('mp_current_plan', isPlan);
 const configData = localData('mp_auto_configs', isConfig);
 
 export function readConfig(): AutoConfigs {
-    const saved = configData.read({ ...defaults });
+    const today = new Date();
+    const lastDay = new Date(today.getTime());
+    lastDay.setDate(lastDay.getDate() + 6);
+    const period = { startDate: dateKey(today), endDate: dateKey(lastDay) };
+    const saved = configData.read({ ...defaults, ...period });
+    // Older settings stored the fixed default without recording whether it was selected.
+    const useDefaultPeriod = (saved.useDefaultPeriod as boolean | undefined) ??
+        (saved.startDate === '2026-03-24' && saved.endDate === '2026-03-30');
     const menu = ((saved.categories as string[]) ?? categories).map(category => ({ category }));
     const templates = (saved.templates as Template[] | undefined) ?? [{
         name: '기본', mealsPerDay: saved.mealsPerDay as number, schedule: saved.schedule as Record<number, number>,
@@ -107,8 +114,9 @@ export function readConfig(): AutoConfigs {
     }];
     return {
         conditions: (saved.conditions as GenerationCondition[] | undefined) ?? migrateConditions(saved),
-        startDate: saved.startDate as string,
-        endDate: saved.endDate as string | null,
+        useDefaultPeriod,
+        startDate: useDefaultPeriod ? period.startDate : saved.startDate as string,
+        endDate: useDefaultPeriod ? period.endDate : saved.endDate as string | null,
         templates,
         templateIndex: (saved.templateIndex as number | undefined) ?? 0,
         lockedDates: (saved.lockedDates as string[] | undefined) ?? []

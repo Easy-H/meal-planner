@@ -33,6 +33,7 @@ export interface GeneratorSettings {
 
 export interface AutoConfigs extends GeneratorSettings {
     lockedDates: string[];
+    useDefaultPeriod?: boolean;
     startDate: string;
     endDate: string | null;
 }

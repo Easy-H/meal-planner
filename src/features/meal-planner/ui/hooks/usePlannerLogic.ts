@@ -108,7 +108,9 @@ export function usePlannerLogic() {
 
     return {
         foods, prices, plan, startDate, endDate, template, lockedDates, error, notice, clearFeedback,
-        setDates: (start: string, end: string) => persist(undefined, { ...autoConfigs, startDate: start, endDate: end }),
+        setDates: (start: string, end: string) => persist(undefined, {
+            ...autoConfigs, useDefaultPeriod: false, startDate: start, endDate: end
+        }),
         saveSettings: (settings: GeneratorSettings) => {
             if (persist(undefined, { ...autoConfigs, ...settings })) {
                 setIsConfigOpen(false);
