@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Lock, LockOpen } from 'lucide-react';
 import IconButton from '../../../../common/components/IconButton';
 import MealSlot from './MealSlot';
@@ -25,6 +26,22 @@ const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 const fullDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' });
 
 function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDates, nutritionTargets, onToggleLock, onClearSlot, onOpenSelector }: CalendarViewProps) {
+    const displayRef = useRef<HTMLDivElement>(null);
+    const previousView = useRef(viewMode);
+
+    useLayoutEffect(() => {
+        if (previousView.current === viewMode) return;
+        previousView.current = viewMode;
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const animation = displayRef.current?.animate(
+            [{ opacity: 0.65 }, { opacity: 1 }],
+            { duration: 150, easing: 'ease-out' },
+        );
+        return () => animation?.cancel();
+    }, [viewMode]);
+
     const calendar = viewMode === 'calendar';
     const dates = dateRange(startDate, endDate).map(date => {
         const day = localDate(date);
@@ -67,7 +84,7 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
     }
 
     return (
-        <div className={`planner-display ${viewMode}-view`} role={calendar ? 'region' : undefined}
+        <div ref={displayRef} className={`planner-display ${viewMode}-view`} role={calendar ? 'region' : undefined}
             aria-label={calendar ? '7열 식단 달력' : undefined} tabIndex={calendar ? 0 : undefined}>
             {calendar && weekdays.map(day => <div key={day} className="calendar-weekday-header">{day}</div>)}
             {Array.from({ length: padding }, (_, i) => <div key={i} aria-hidden="true" />)}
