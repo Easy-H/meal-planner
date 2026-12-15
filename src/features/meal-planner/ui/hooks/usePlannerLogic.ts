@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { exportExcel } from '../../adapters/excelExport';
 import { priceService } from '../../../inventory/api/priceService';
 import { LocalRecipe } from '../../../recipes/api/LocalRecipe';
 import { generatePlan } from '../../domain/meal-planner';
@@ -20,7 +19,6 @@ export function usePlannerLogic() {
     const [viewMode, setViewMode] = useState(() => window.matchMedia('(min-width: 768px)').matches ? 'grid' : 'list');
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
-    const [exporting, setExporting] = useState(false);
     const { startDate, endDate, lockedDates } = autoConfigs;
     const template = autoConfigs.templates[autoConfigs.templateIndex];
 
@@ -108,19 +106,8 @@ export function usePlannerLogic() {
         }
     }
 
-    async function handleExportExcel() {
-        setExporting(true);
-        try {
-            await exportExcel(plan, startDate, endDate);
-        } catch {
-            setError('엑셀 파일을 내보낼 수 없습니다. 다시 시도해 주세요.');
-        } finally {
-            setExporting(false);
-        }
-    }
-
     return {
-        foods, prices, plan, startDate, endDate, template, lockedDates, error, exporting, notice, clearFeedback,
+        foods, prices, plan, startDate, endDate, template, lockedDates, error, notice, clearFeedback,
         setDates: (start: string, end: string) => persist(undefined, { ...autoConfigs, startDate: start, endDate: end }),
         saveSettings: (settings: GeneratorSettings) => {
             if (persist(undefined, { ...autoConfigs, ...settings })) {
@@ -130,7 +117,7 @@ export function usePlannerLogic() {
         },
         toggleLock, handleClearPeriod, isConfigOpen, setIsConfigOpen, selectorConfig, setSelectorConfig,
         viewMode, setViewMode, autoConfigs, handleSaveManualMeal, handleGenerate, handleGetSingleAutoMeal,
-        handleExportExcel, handleClearSlot, resizeSlots,
+        handleClearSlot, resizeSlots,
         currentMeal: selectorConfig ? plan[selectorConfig.date]?.[selectorConfig.index] : null
     };
 }

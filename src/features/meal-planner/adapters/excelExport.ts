@@ -1,5 +1,7 @@
 import type { Plan } from '../domain/types';
 
+export type ExportFormat = 'xlsx' | 'csv';
+
 export async function prepareExcel(plan: Plan) {
     const { utils, writeFile } = await import('xlsx');
     const rows = Object.keys(plan).sort().map(date => ({
@@ -11,9 +13,9 @@ export async function prepareExcel(plan: Plan) {
     return { workbook, writeFile };
 }
 
-export async function exportExcel(plan: Plan, startDate: string, endDate: string | null) {
+export async function exportExcel(plan: Plan, startDate: string, endDate: string | null, format: ExportFormat = 'xlsx') {
     const scopedPlan = Object.fromEntries(Object.entries(plan).filter(([date]) =>
         endDate && date >= startDate && date <= endDate));
     const { workbook, writeFile } = await prepareExcel(scopedPlan);
-    writeFile(workbook, `MealPlan_${startDate}_${endDate}.xlsx`);
+    writeFile(workbook, `MealPlan_${startDate}_${endDate}.${format}`, { bookType: format });
 }

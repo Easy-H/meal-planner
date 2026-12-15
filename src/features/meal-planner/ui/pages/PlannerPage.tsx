@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { getNutritionTargets } from '../../domain/conditions';
 import { Download, RotateCcw, Settings2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PeriodPicker from '../components/PeriodPicker';
+import PlanExportModal from '../components/PlanExportModal';
 import CalendarView from '../components/CalendarView';
 import GeneratorConfigModal from '../components/GeneratorConfigModal';
 import RecipeSelectorModal from '../components/RecipeSelectorModal';
@@ -17,6 +19,7 @@ const views = [
 function PlannerPage() {
     const navigate = useNavigate();
     const planner = usePlannerLogic();
+    const [isExportOpen, setIsExportOpen] = useState(false);
     const { startDate, endDate, foods, prices, error, isConfigOpen, selectorConfig } = planner;
 
     return (
@@ -43,9 +46,9 @@ function PlannerPage() {
                             onClick={() => { planner.clearFeedback(); planner.setIsConfigOpen(true); }}>
                             <Settings2 aria-hidden="true" /> 식단 생성
                         </button>
-                        <button type="button" className="secondary-btn" onClick={planner.handleExportExcel}
-                            disabled={planner.exporting || !endDate} aria-busy={planner.exporting}>
-                            <Download aria-hidden="true" /> {planner.exporting ? 'Excel 내보내는 중…' : 'Excel 내보내기'}
+                        <button type="button" className="secondary-btn" onClick={() => setIsExportOpen(true)}
+                            disabled={!endDate} aria-haspopup="dialog">
+                            <Download aria-hidden="true" /> 내보내기
                         </button>
                         <button type="button" className="danger-btn planner-reset-btn" disabled={!endDate}
                             onClick={planner.handleClearPeriod}>
@@ -63,6 +66,11 @@ function PlannerPage() {
                     onClearSlot={planner.handleClearSlot} onResizeSlots={planner.resizeSlots}
                     onOpenSelector={(date, index) => { planner.clearFeedback(); planner.setSelectorConfig({ date, index }); }} />
             </div>
+
+            {isExportOpen && endDate && (
+                <PlanExportModal plan={planner.plan} startDate={startDate} endDate={endDate}
+                    onClose={() => setIsExportOpen(false)} />
+            )}
 
             {isConfigOpen && (
                 <GeneratorConfigModal initialConfig={planner.autoConfigs} hasPeriod={Boolean(endDate)} foods={foods} error={error}
