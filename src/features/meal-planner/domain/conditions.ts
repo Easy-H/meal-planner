@@ -1,4 +1,4 @@
-import { isRecord, nonnegative } from '../../../common/api/localData';
+import { isRecord, nonnegative } from '../../../common/validation';
 import type { ConditionPriority, GenerationCondition, Nutrient, NutritionRule } from './types';
 
 export const priorityLabels = {

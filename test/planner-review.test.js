@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { preparePlanClear } from '../src/features/meal-planner/api/clearPlan.ts';
-import { analyzePlan } from '../src/features/meal-planner/api/planAnalysis.ts';
-import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
+import { preparePlanClear } from '../src/features/meal-planner/domain/clearPlan.ts';
+import { analyzePlan } from '../src/features/meal-planner/domain/planAnalysis.ts';
+import { makeMeal } from '../src/features/meal-planner/domain/mealMetrics.ts';
 
 const friday = '2026-03-06', saturday = '2026-03-07', sunday = '2026-03-08', monday = '2026-03-09';
 const beef = { name: '불고기', category: '메인반찬', ingredients: { 소고기: 100 } };

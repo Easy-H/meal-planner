@@ -1,9 +1,9 @@
 import { createHashRouter, RouterProvider, Outlet, NavLink, Navigate } from 'react-router-dom';
 import { ChefHat, CalendarDays, Calculator, BarChart3 } from 'lucide-react';
-import PlannerPage from './pages/PlannerPage';
+import PlannerPage from './features/meal-planner/ui/pages/PlannerPage';
 import RecipePage from './pages/RecipePage';
 import InventoryPage from './pages/InventoryPage';
-import AnalysisPage from './pages/AnalysisPage';
+import AnalysisPage from './features/meal-planner/ui/pages/AnalysisPage';
 import './App.css';
 
 function Layout() {

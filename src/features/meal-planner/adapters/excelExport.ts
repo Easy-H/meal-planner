@@ -1,4 +1,4 @@
-import type { Plan } from './types';
+import type { Plan } from '../domain/types';
 
 export async function prepareExcel(plan: Plan) {
     const { utils, writeFile } = await import('xlsx');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Dialog from '../../../common/components/Dialog';
-import { conditionLabels, conditionTypes, isConditionList, newCondition, redundantConditionIds } from '../api/conditions';
-import type { GenerationCondition } from '../api/types';
+import Dialog from '../../../../common/components/Dialog';
+import { conditionLabels, conditionTypes, isConditionList, newCondition, redundantConditionIds } from '../../domain/conditions';
+import type { GenerationCondition } from '../../domain/types';
 import { ConditionEditor } from './ConditionEditor';
 
 interface Props {

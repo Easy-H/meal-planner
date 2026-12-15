@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import type { Food, MenuSlot, Template } from '../api/types';
-import { categories, maxSlots, menuSlots } from '../api/template';
+import type { Food, MenuSlot, Template } from '../../domain/types';
+import { categories, maxSlots, menuSlots } from '../../domain/template';
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 

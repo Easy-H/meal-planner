@@ -1,3 +1,5 @@
+export { isRecord, nonnegative } from '../validation';
+
 function decode<T>(raw: string, validate: (value: unknown) => value is T): T | undefined {
     try {
         const value: unknown = JSON.parse(raw);
@@ -26,12 +28,4 @@ export function localData<T>(key: string, validate: (value: unknown) => value is
             localStorage.setItem(key, JSON.stringify(value));
         }
     };
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-export function nonnegative(value: unknown): value is number {
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }

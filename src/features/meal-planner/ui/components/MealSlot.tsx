@@ -1,6 +1,6 @@
 import { SlidersHorizontal, X } from 'lucide-react';
-import IconButton from '../../../common/components/IconButton';
-import type { Meal } from '../api/types';
+import IconButton from '../../../../common/components/IconButton';
+import type { Meal } from '../../domain/types';
 
 interface MealSlotProps {
     meal: Meal | null;

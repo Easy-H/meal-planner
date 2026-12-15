@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { generatePlan } from '../src/features/meal-planner/api/meal-planner.ts';
-import { getNutritionTargets, isConditionList, redundantConditionIds } from '../src/features/meal-planner/api/conditions.ts';
-import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
-import { dailyNutrition } from '../src/features/meal-planner/api/mealMetrics.ts';
+import { generatePlan } from '../src/features/meal-planner/domain/meal-planner.ts';
+import { getNutritionTargets, isConditionList, redundantConditionIds } from '../src/features/meal-planner/domain/conditions.ts';
+import { makeMeal } from '../src/features/meal-planner/domain/mealMetrics.ts';
+import { dailyNutrition } from '../src/features/meal-planner/domain/mealMetrics.ts';
 
 const saturday = '2026-03-07', monday = '2026-03-09';
 

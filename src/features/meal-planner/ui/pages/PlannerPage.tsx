@@ -1,12 +1,12 @@
-import { getNutritionTargets } from '../features/meal-planner/api/conditions';
+import { getNutritionTargets } from '../../domain/conditions';
 import { Download, Settings2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
-import CalendarView from '../features/meal-planner/components/CalendarView';
-import GeneratorConfigModal from '../features/meal-planner/components/GeneratorConfigModal';
-import RecipeSelectorModal from '../features/meal-planner/components/RecipeSelectorModal';
-import { usePlannerLogic } from '../features/meal-planner/hooks/usePlannerLogic';
-import '../features/meal-planner/components/plannerSettings.css';
+import PeriodPicker from '../components/PeriodPicker';
+import CalendarView from '../components/CalendarView';
+import GeneratorConfigModal from '../components/GeneratorConfigModal';
+import RecipeSelectorModal from '../components/RecipeSelectorModal';
+import { usePlannerLogic } from '../hooks/usePlannerLogic';
+import '../components/plannerSettings.css';
 
 const views = [
     { value: 'list', label: '목록' },

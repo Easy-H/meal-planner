@@ -1,14 +1,14 @@
-import { getNutritionTargets } from '../features/meal-planner/api/conditions';
+import { getNutritionTargets } from '../../domain/conditions';
 import { useState, useMemo } from 'react';
-import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
-import IngredientFormModal from '../features/inventory/components/IngredientFormModal';
-import type { Ingredient } from '../features/inventory/api/types';
-import { DataTable, type Column } from '../common/components/DataTable';
-import { priceSaveError, priceService, withIngredient } from '../features/inventory/api/priceService';
-import NutrientChart from '../features/meal-planner/components/NutrientChart';
-import { NutritionTargets } from '../features/meal-planner/components/NutritionTargets';
-import { readConfig, readPlan } from '../features/meal-planner/api/plannerStorage';
-import { analyzePlan } from '../features/meal-planner/api/planAnalysis';
+import PeriodPicker from '../components/PeriodPicker';
+import IngredientFormModal from '../../../inventory/components/IngredientFormModal';
+import type { Ingredient } from '../../../inventory/api/types';
+import { DataTable, type Column } from '../../../../common/components/DataTable';
+import { priceSaveError, priceService, withIngredient } from '../../../inventory/api/priceService';
+import NutrientChart from '../components/NutrientChart';
+import { NutritionTargets } from '../components/NutritionTargets';
+import { readConfig, readPlan } from '../../adapters/plannerStorage';
+import { analyzePlan } from '../../domain/planAnalysis';
 
 type IngredientDetail = ReturnType<typeof analyzePlan>['details'][number];
 const won = (value: number) => `₩${Math.floor(value).toLocaleString('ko-KR')}`;

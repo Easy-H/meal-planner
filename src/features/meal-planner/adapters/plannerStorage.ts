@@ -1,11 +1,11 @@
 import { isRecord, localData, nonnegative } from '../../../common/api/localData';
 import { isFood } from '../../recipes/api/types';
 import type { IngredientPrices } from '../../inventory/api/types';
-import { isDateKey } from './dates';
-import { isConditionList, newCondition } from './conditions';
-import { makeMeal } from './mealMetrics';
-import { categories, maxSlots } from './template';
-import type { AutoConfigs, Food, GenerationCondition, IngredientRule, Plan, Template } from './types';
+import { isDateKey } from '../domain/dates';
+import { isConditionList, newCondition } from '../domain/conditions';
+import { makeMeal } from '../domain/mealMetrics';
+import { categories, maxSlots } from '../domain/template';
+import type { AutoConfigs, Food, GenerationCondition, IngredientRule, Plan, Template } from '../domain/types';
 
 const legacyPriorities = ['repetition', 'protein'] as const;
 

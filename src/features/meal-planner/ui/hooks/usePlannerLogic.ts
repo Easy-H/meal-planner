@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { exportExcel } from '../api/excelExport';
-import { priceService } from '../../inventory/api/priceService';
-import { LocalRecipe } from '../../recipes/api/LocalRecipe';
-import { generatePlan } from '../api/meal-planner';
-import { readConfig, readPlan, saveConfig, savePlan } from '../api/plannerStorage';
-import { mealCount } from '../api/template';
-import { preparePlanClear } from '../api/clearPlan';
-import { makeMeal } from '../api/mealMetrics';
-import type { AutoConfigs, Food, GenerationMode, GeneratorSettings, Plan } from '../api/types';
+import { exportExcel } from '../../adapters/excelExport';
+import { priceService } from '../../../inventory/api/priceService';
+import { LocalRecipe } from '../../../recipes/api/LocalRecipe';
+import { generatePlan } from '../../domain/meal-planner';
+import { readConfig, readPlan, saveConfig, savePlan } from '../../adapters/plannerStorage';
+import { mealCount } from '../../domain/template';
+import { preparePlanClear } from '../../domain/clearPlan';
+import { makeMeal } from '../../domain/mealMetrics';
+import type { AutoConfigs, Food, GenerationMode, GeneratorSettings, Plan } from '../../domain/types';
 
 type Selector = { date: string; index: number };
 

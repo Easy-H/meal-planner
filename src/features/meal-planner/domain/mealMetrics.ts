@@ -1,5 +1,5 @@
 import type { IngredientPrices } from '../../inventory/api/types';
-import { nonnegative } from '../../../common/api/localData';
+import { nonnegative } from '../../../common/validation';
 import type { Food, Meal } from './types';
 
 export function ingredientMetrics(prices: IngredientPrices, name: string, weight: number) {

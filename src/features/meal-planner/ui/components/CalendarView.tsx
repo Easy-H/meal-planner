@@ -1,12 +1,12 @@
 import { Lock, LockOpen } from 'lucide-react';
-import IconButton from '../../../common/components/IconButton';
+import IconButton from '../../../../common/components/IconButton';
 import MealSlot from './MealSlot';
 import NutrientChart from './NutrientChart';
 import { NutritionTargets } from './NutritionTargets';
-import type { NutritionRule, Plan, Template } from '../api/types';
-import { dateRange, localDate } from '../api/dates';
-import { dailyNutrition } from '../api/mealMetrics';
-import { mealCount } from '../api/template';
+import type { NutritionRule, Plan, Template } from '../../domain/types';
+import { dateRange, localDate } from '../../domain/dates';
+import { dailyNutrition } from '../../domain/mealMetrics';
+import { mealCount } from '../../domain/template';
 
 interface CalendarViewProps {
     startDate: string;

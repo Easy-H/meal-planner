@@ -1,7 +1,7 @@
-import Dialog from '../../../common/components/Dialog';
+import Dialog from '../../../../common/components/Dialog';
 import { useRef, useState } from 'react';
-import type { Food, Meal } from '../api/types';
-import { useSearch } from '../../../common/hooks/useSearch';
+import type { Food, Meal } from '../../domain/types';
+import { useSearch } from '../../../../common/hooks/useSearch';
 
 interface Props {
     date: string;

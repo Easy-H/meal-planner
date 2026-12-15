@@ -1,5 +1,5 @@
-import { nutrientLabels } from '../api/conditions';
-import type { Nutrition, NutritionRule } from '../api/types';
+import { nutrientLabels } from '../../domain/conditions';
+import type { Nutrition, NutritionRule } from '../../domain/types';
 
 const grams = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 

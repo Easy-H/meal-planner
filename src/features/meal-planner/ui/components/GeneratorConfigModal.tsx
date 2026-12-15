@@ -1,12 +1,12 @@
-import Dialog from '../../../common/components/Dialog';
-import IconButton from '../../../common/components/IconButton';
+import Dialog from '../../../../common/components/Dialog';
+import IconButton from '../../../../common/components/IconButton';
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
-import { categories } from '../api/template';
-import type { Food, GenerationMode, GeneratorSettings } from '../api/types';
+import { categories } from '../../domain/template';
+import type { Food, GenerationMode, GeneratorSettings } from '../../domain/types';
 import { ConditionAdditionModal } from './ConditionAdditionModal';
 import { ConditionEditor } from './ConditionEditor';
-import { isConditionList } from '../api/conditions';
+import { isConditionList } from '../../domain/conditions';
 import { TemplateManagementModal } from './TemplateManagementModal';
 import './plannerGenerator.css';
 

@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { generatePlan } from '../src/features/meal-planner/api/meal-planner.ts';
-import { readPlan, savePlan, readConfig, saveConfig } from '../src/features/meal-planner/api/plannerStorage.ts';
-import { dateRange } from '../src/features/meal-planner/api/dates.ts';
-import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
+import { generatePlan } from '../src/features/meal-planner/domain/meal-planner.ts';
+import { readPlan, savePlan, readConfig, saveConfig } from '../src/features/meal-planner/adapters/plannerStorage.ts';
+import { dateRange } from '../src/features/meal-planner/domain/dates.ts';
+import { makeMeal } from '../src/features/meal-planner/domain/mealMetrics.ts';
 import { LocalRecipe } from '../src/features/recipes/api/LocalRecipe.ts';
 import { priceService } from '../src/features/inventory/api/priceService.ts';
-import { analyzePlan } from '../src/features/meal-planner/api/planAnalysis.ts';
-import { dailyNutrition } from '../src/features/meal-planner/api/mealMetrics.ts';
+import { analyzePlan } from '../src/features/meal-planner/domain/planAnalysis.ts';
+import { dailyNutrition } from '../src/features/meal-planner/domain/mealMetrics.ts';
 
 const friday = '2026-03-06', saturday = '2026-03-07', sunday = '2026-03-08', monday = '2026-03-09';
 

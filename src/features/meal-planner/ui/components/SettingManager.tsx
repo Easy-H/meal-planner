@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AppSettings, settingService } from '../../../common/api/settingService';
+import { AppSettings, settingService } from '../../../../common/api/settingService';
 
 const SettingManager: React.FC = () => {
     const [settings, setSettings] = useState<AppSettings>(settingService.getSettings());

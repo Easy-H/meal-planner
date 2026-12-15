@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
-import { prepareExcel, exportExcel } from '../src/features/meal-planner/api/excelExport.ts';
+import { makeMeal } from '../src/features/meal-planner/domain/mealMetrics.ts';
+import { prepareExcel, exportExcel } from '../src/features/meal-planner/adapters/excelExport.ts';
 import { read, utils, write } from 'xlsx';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

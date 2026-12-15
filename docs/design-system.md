@@ -83,7 +83,7 @@
 
 1. [index.css](../src/index.css)에서 웹 토큰과 기본 글꼴·색을 정의한다. [App.css](../src/App.css)의 기존 변수는 전환 중에 새 토큰을 참조하도록 연결하고, 공통 스타일과 기능별 스타일을 200줄 이하 파일로 나눈다. [ui-brick 테마](../src/common/components/ui-brick/vars.ts)를 사용하는 컴포넌트가 웹 화면에 쓰이는 경우 같은 색 역할을 매핑한다.
 2. [App.jsx](../src/App.jsx)의 앱 셸과 공통 버튼·입력·대화상자부터 적용한다. HTML 구조와 화면별 저장·검증 흐름을 보존하면서 중복 스타일을 줄인다.
-3. [CalendarView](../src/features/meal-planner/components/CalendarView.tsx)와 [MealSlot](../src/features/meal-planner/components/MealSlot.tsx)에 적용한 뒤 레시피·식재료·분석 화면의 검색, 표, [영양 막대](../src/features/meal-planner/components/NutrientChart.tsx)를 맞춘다. 기존 날짜 범위·보기 방식·저장 데이터로 동작을 확인한다.
+3. [CalendarView](../src/features/meal-planner/ui/components/CalendarView.tsx)와 [MealSlot](../src/features/meal-planner/ui/components/MealSlot.tsx)에 적용한 뒤 레시피·식재료·분석 화면의 검색, 표, [영양 막대](../src/features/meal-planner/ui/components/NutrientChart.tsx)를 맞춘다. 기존 날짜 범위·보기 방식·저장 데이터로 동작을 확인한다.
 
 ## 적용 검수 기준
 

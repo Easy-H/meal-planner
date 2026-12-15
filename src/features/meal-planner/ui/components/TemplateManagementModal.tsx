@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Copy } from 'lucide-react';
-import Dialog from '../../../common/components/Dialog';
-import IconButton from '../../../common/components/IconButton';
-import type { Food, GeneratorSettings, Template } from '../api/types';
+import Dialog from '../../../../common/components/Dialog';
+import IconButton from '../../../../common/components/IconButton';
+import type { Food, GeneratorSettings, Template } from '../../domain/types';
 import { TemplateEditor } from './TemplateEditor';
 
 type TemplateSettings = Pick<GeneratorSettings, 'templates' | 'templateIndex'>;
