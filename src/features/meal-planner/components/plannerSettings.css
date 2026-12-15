@@ -2,10 +2,6 @@
     max-height: 85dvh;
 }
 
-.modal-content.planner-generator {
-    width: min(52rem, calc(100% - 24px));
-}
-
 .planner-settings :is(input, select, button) {
     border: 0;
 }

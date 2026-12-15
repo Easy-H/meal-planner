@@ -1,4 +1,6 @@
 import Dialog from '../../../common/components/Dialog';
+import IconButton from '../../../common/components/IconButton';
+import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { categories } from '../api/template';
 import type { Food, GenerationMode, GeneratorSettings } from '../api/types';
@@ -6,6 +8,7 @@ import { ConditionAdditionModal } from './ConditionAdditionModal';
 import { ConditionEditor } from './ConditionEditor';
 import { isConditionList } from '../api/conditions';
 import { TemplateManagementModal } from './TemplateManagementModal';
+import './plannerGenerator.css';
 
 interface Props {
     initialConfig: GeneratorSettings;
@@ -30,19 +33,23 @@ export default function GeneratorConfigModal({ initialConfig, hasPeriod, foods, 
     return (
         <>
             <Dialog title="식단 생성" className="planner-settings planner-generator" onClose={onClose}>
-                <div className="planner-settings-row">
-                    <label>끼니 템플릿 <select value={config.templateIndex}
-                        onChange={event => setConfig({ ...config, templateIndex: Number(event.target.value) })}>
-                        {config.templates.map((item, index) => <option key={index} value={index}>{item.name}</option>)}
+                <div className="planner-generator-fields">
+                    <div className="planner-generator-template">
+                        <label>끼니 템플릿 <select value={config.templateIndex}
+                            onChange={event => setConfig({ ...config, templateIndex: Number(event.target.value) })}>
+                            {config.templates.map((item, index) => <option key={index} value={index}>{item.name}</option>)}
+                        </select></label>
+                        <IconButton label="템플릿 관리" onClick={() => setManagingTemplates(true)}>
+                            <Settings2 aria-hidden="true" />
+                        </IconButton>
+                    </div>
+                    <label>생성 방식 <select value={mode} onChange={event => setMode(event.target.value as GenerationMode)}>
+                        <option value="fill">빈 슬롯 채우기</option>
+                        <option value="regenerate">잠금이 없는 날짜 재생성</option>
                     </select></label>
-                    <button type="button" className="secondary-btn" onClick={() => setManagingTemplates(true)}>템플릿 관리</button>
                 </div>
                 <ConditionEditor conditions={config.conditions} ingredients={ingredients} categories={available}
                     onAdd={() => setAddingConditions(true)} onChange={conditions => setConfig({ ...config, conditions })} />
-                <label>생성 방식 <select value={mode} onChange={event => setMode(event.target.value as GenerationMode)}>
-                    <option value="fill">빈 슬롯 채우기</option>
-                    <option value="regenerate">잠금이 없는 날짜 재생성</option>
-                </select></label>
                 {!hasPeriod && <p>식단 화면 상단에서 시작일과 종료일을 선택해 주세요.</p>}
                 {error && <p role="alert">{error}</p>}
                 <div className="modal-actions">
