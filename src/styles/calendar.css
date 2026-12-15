@@ -27,6 +27,20 @@
     min-width: 0;
 }
 
+button.planner-reset-btn:not(:disabled) {
+    background-color: var(--color-danger-surface);
+}
+
+button.planner-reset-btn:not(:disabled):hover {
+    background-color: var(--color-danger);
+    color: var(--color-surface);
+}
+
+button.planner-reset-btn:disabled {
+    background-color: var(--color-disabled-surface);
+    color: var(--color-disabled);
+}
+
 .planner-display {
     display: grid;
     gap: var(--space-5);

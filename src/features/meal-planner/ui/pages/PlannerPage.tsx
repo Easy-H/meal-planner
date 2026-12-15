@@ -1,5 +1,5 @@
 import { getNutritionTargets } from '../../domain/conditions';
-import { Download, Settings2 } from 'lucide-react';
+import { Download, RotateCcw, Settings2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PeriodPicker from '../components/PeriodPicker';
 import CalendarView from '../components/CalendarView';
@@ -47,8 +47,10 @@ function PlannerPage() {
                             disabled={planner.exporting || !endDate} aria-busy={planner.exporting}>
                             <Download aria-hidden="true" /> {planner.exporting ? 'Excel 내보내는 중…' : 'Excel 내보내기'}
                         </button>
-                        <button type="button" className="danger-btn" disabled={!endDate}
-                            onClick={planner.handleClearPeriod}>선택 기간 비우기</button>
+                        <button type="button" className="danger-btn planner-reset-btn" disabled={!endDate}
+                            onClick={planner.handleClearPeriod}>
+                            <RotateCcw aria-hidden="true" /> 기간 초기화
+                        </button>
                     </div>
                 </div>
                 {error && !isConfigOpen && !selectorConfig && <p role="alert">{error}</p>}
