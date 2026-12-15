@@ -20,8 +20,7 @@ export function TemplateEditor({ template, foods, onChange }: {
     };
 
     return (
-        <fieldset>
-            <legend>끼니 템플릿</legend>
+        <>
             <label>템플릿 이름 <input required value={template.name} aria-invalid={invalidName}
                 aria-describedby={invalidName ? nameErrorId : undefined}
                 onChange={event => onChange({ ...template, name: event.target.value })} /></label>
@@ -42,7 +41,6 @@ export function TemplateEditor({ template, foods, onChange }: {
                     </label>
                 ))}
             </div>
-            <p>요일별 칸을 비우면 기본 끼니 수를 사용합니다.</p>
             {Array.from({ length: count }, (_, index) => {
                 const menu = menuSlots(template, index);
                 return (
@@ -78,7 +76,7 @@ export function TemplateEditor({ template, foods, onChange }: {
                     </details>
                 );
             })}
-        </fieldset>
+        </>
     );
 }
 

@@ -19,10 +19,13 @@ export type GenerationCondition = { id: string; priority: ConditionPriority } & 
 );
 export type GenerationMode = 'fill' | 'regenerate';
 
-export interface AutoConfigs {
+export interface GeneratorSettings {
     conditions: GenerationCondition[];
     templates: Template[];
     templateIndex: number;
+}
+
+export interface AutoConfigs extends GeneratorSettings {
     lockedDates: string[];
     startDate: string;
     endDate: string | null;

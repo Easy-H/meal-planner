@@ -7,7 +7,7 @@ import { readConfig, readPlan, saveConfig, savePlan } from '../api/plannerStorag
 import { mealCount } from '../api/template';
 import { preparePlanClear } from '../api/clearPlan';
 import { makeMeal } from '../api/mealMetrics';
-import type { AutoConfigs, Food, GenerationMode, Plan } from '../api/types';
+import type { AutoConfigs, Food, GenerationMode, GeneratorSettings, Plan } from '../api/types';
 
 type Selector = { date: string; index: number };
 
@@ -62,7 +62,9 @@ export function usePlannerLogic() {
         }
     }
 
-    function handleGenerate(config: AutoConfigs, mode: GenerationMode) {
+    function handleGenerate(settings: GeneratorSettings, mode: GenerationMode) {
+        if (!endDate) return;
+        const config = { ...autoConfigs, ...settings };
         setNotice('');
         const generated = generatePlan(config, plan, foods, prices, mode);
         if (generated.error !== undefined) {
@@ -128,8 +130,8 @@ export function usePlannerLogic() {
     return {
         foods, prices, plan, startDate, endDate, template, lockedDates, error, exporting, notice, clearFeedback,
         setDates: (start: string, end: string) => persist(undefined, { ...autoConfigs, startDate: start, endDate: end }),
-        saveSettings: (config: AutoConfigs) => {
-            if (persist(undefined, config)) {
+        saveSettings: (settings: GeneratorSettings) => {
+            if (persist(undefined, { ...autoConfigs, ...settings })) {
                 setIsConfigOpen(false);
                 setNotice('생성 설정을 저장했습니다.');
             }

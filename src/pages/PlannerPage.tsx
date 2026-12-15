@@ -63,7 +63,7 @@ function PlannerPage() {
             </div>
 
             {isConfigOpen && (
-                <GeneratorConfigModal initialConfig={planner.autoConfigs} foods={foods} error={error}
+                <GeneratorConfigModal initialConfig={planner.autoConfigs} hasPeriod={Boolean(endDate)} foods={foods} error={error}
                     ingredients={[...new Set([...Object.keys(prices), ...foods.flatMap(food => Object.keys(food.ingredients))])]}
                     onClose={() => planner.setIsConfigOpen(false)}
                     onSave={planner.saveSettings} onGenerate={planner.handleGenerate} />
