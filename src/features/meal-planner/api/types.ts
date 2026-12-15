@@ -10,15 +10,17 @@ export type Template = {
     menus: MenuSlot[][];
 };
 export type IngredientRule = { ingredient: string; category: string; interval: number };
-export type Preference = 'protein' | 'repetition';
+export type ConditionPriority = 'required' | 'high' | 'normal' | 'low';
+export type GenerationCondition = { id: string; priority: ConditionPriority } & (
+    { type: 'budget'; amount: number } |
+    { type: 'protein'; grams: number } |
+    { type: 'repetition' } |
+    ({ type: 'spacing' } & IngredientRule)
+);
 export type GenerationMode = 'fill' | 'regenerate';
 
 export interface AutoConfigs {
-    budget: number;
-    avoidRepetition: boolean;
-    proteinTarget: number;
-    priorities: Preference[];
-    rules: IngredientRule[];
+    conditions: GenerationCondition[];
     templates: Template[];
     templateIndex: number;
     lockedDates: string[];

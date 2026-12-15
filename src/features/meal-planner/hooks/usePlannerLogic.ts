@@ -71,9 +71,10 @@ export function usePlannerLogic() {
         }
         if (persist(generated.plan, config)) {
             setIsConfigOpen(false);
-            setNotice(generated.limited
+            const message = generated.limited
                 ? '탐색 한도까지 확인한 조합 중 우선순위에 가장 잘 맞는 식단을 저장했습니다.'
-                : '식단 생성을 완료했습니다.');
+                : '식단 생성을 완료했습니다.';
+            setNotice([message, generated.warning].filter(Boolean).join(' '));
         }
     }
 
@@ -81,7 +82,9 @@ export function usePlannerLogic() {
         if (!selectorConfig) return null;
         const generated = generatePlan(autoConfigs, plan, foods, prices, 'fill', { ...selectorConfig, excluded });
         if (generated.error !== undefined) return generated.error;
-        return generated.plan[selectorConfig.date][selectorConfig.index]?.items ?? null;
+        const items = generated.plan[selectorConfig.date][selectorConfig.index]?.items;
+        const limitNotice = generated.limited ? '탐색 한도까지 확인한 조합 중 우선순위에 가장 잘 맞는 끼니입니다.' : '';
+        return items ? { items, notice: [limitNotice, generated.warning].filter(Boolean).join(' ') } : null;
     }
 
     function handleClearSlot(date: string, index: number) {

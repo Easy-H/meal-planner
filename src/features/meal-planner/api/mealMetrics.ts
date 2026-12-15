@@ -43,3 +43,11 @@ export function makeMeal(items: Food[], prices: IngredientPrices): Meal {
         totalCost: missing.size ? undefined : cost, nutrition
     };
 }
+
+export function dailyNutrition(meals: (Meal | null)[]) {
+    return meals.reduce((sum, meal) => ({
+        carbs: sum.carbs + (meal?.nutrition.carbs ?? 0),
+        protein: sum.protein + (meal?.nutrition.protein ?? 0),
+        fat: sum.fat + (meal?.nutrition.fat ?? 0)
+    }), { carbs: 0, protein: 0, fat: 0 });
+}

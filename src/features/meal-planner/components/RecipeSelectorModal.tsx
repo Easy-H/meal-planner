@@ -11,7 +11,7 @@ interface Props {
     saveError: string;
     currentMeal?: Meal | null;
     onSave: (items: Food[]) => void;
-    onAutoGenerate: (selection: Food[]) => Food[] | string | null;
+    onAutoGenerate: (selection: Food[]) => { items: Food[]; notice: string } | string | null;
     onClose: () => void;
 }
 
@@ -22,13 +22,16 @@ export default function RecipeSelectorModal({ date, index, foods, currentMeal, s
     const initial = currentMeal?.items ?? [];
     const dirty = initial.length !== selected.length || initial.some((food, index) => food !== selected[index]);
     const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
     const { searchResult } = useSearch<Food>(foods, keyword, [food => food.name, food => food.category]);
 
     function recommend() {
+        setNotice('');
         const result = onAutoGenerate(selected);
         if (typeof result === 'string') setError(result);
         else if (result) {
-            setSelected(result);
+            setSelected(result.items);
+            setNotice(result.notice);
             setError('');
         }
     }
@@ -36,10 +39,11 @@ export default function RecipeSelectorModal({ date, index, foods, currentMeal, s
     return (
         <Dialog title={`${date} · 끼니 ${index + 1} 편집`} onClose={onClose}>
             {error && <p role="alert">{error}</p>}
+            {notice && <p role="status">{notice}</p>}
             {saveError && <p role="alert">{saveError}</p>}
             {selected.length > 0 && <ol>{selected.map((food, index) => (
                 <li key={index}>{food.name} <button aria-label={food.name + ' 삭제'}
-                    onClick={() => setSelected(selected.filter((_, i) => i !== index))}>삭제</button></li>
+                    onClick={() => { setSelected(selected.filter((_, i) => i !== index)); setNotice(''); }}>삭제</button></li>
             ))}</ol>}
             <label className="form-group">레시피 검색
                 <input ref={searchInput} type="search" placeholder="음식명 또는 카테고리 검색"
@@ -64,7 +68,7 @@ export default function RecipeSelectorModal({ date, index, foods, currentMeal, s
             <div style={{ overflowY: 'auto' }}>
                 {searchResult.map(food => (
                     <button key={food.id ?? food.name} type="button" className="search-item"
-                        onClick={() => { setSelected([...selected, food]); setError(''); }}
+                        onClick={() => { setSelected([...selected, food]); setError(''); setNotice(''); }}
                         style={{ display: 'block', width: '100%', textAlign: 'left' }}>
                         {food.name} <span>[{food.category}]</span>
                     </button>

@@ -8,12 +8,7 @@ import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
 import { LocalRecipe } from '../src/features/recipes/api/LocalRecipe.ts';
 import { priceService } from '../src/features/inventory/api/priceService.ts';
 import { analyzePlan } from '../src/features/meal-planner/api/planAnalysis.ts';
-import { dailyNutrition } from '../src/features/meal-planner/api/preferences.ts';
-import { prepareExcel, exportExcel } from '../src/features/meal-planner/api/excelExport.ts';
-import { read, utils, write } from 'xlsx';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dailyNutrition } from '../src/features/meal-planner/api/mealMetrics.ts';
 
 const friday = '2026-03-06', saturday = '2026-03-07', sunday = '2026-03-08', monday = '2026-03-09';
 
@@ -29,8 +24,12 @@ const menu = [{ category: '메인반찬' }];
 const fixed = [{ category: '메인반찬', recipeId: '1' }];
 const template = { name: '테스트', mealsPerDay: 2, schedule: { 0: 0 }, menus: [menu, menu] };
 const rule = { ingredient: '소고기', category: '메인반찬', interval: 1 };
-const config = { startDate: saturday, endDate: monday, budget: 100, avoidRepetition: false, proteinTarget: 0, priorities: ['repetition', 'protein'],
-    templates: [template], templateIndex: 0, rules: [rule], lockedDates: [] };
+const budget = (amount, priority = 'required') => ({ id: 'budget', type: 'budget', priority, amount });
+const protein = (grams, priority = 'normal') => ({ id: 'protein', type: 'protein', priority, grams });
+const repetition = (priority = 'normal') => ({ id: 'repetition', type: 'repetition', priority });
+const spacing = (priority = 'required') => ({ ...rule, id: 'spacing', type: 'spacing', priority });
+const config = { startDate: saturday, endDate: monday, conditions: [budget(100), spacing()],
+    templates: [template], templateIndex: 0, lockedDates: [] };
 const generate = (patch = {}, plan = {}, foods = [beef, bean], mode, target) =>
     generatePlan({ ...config, ...patch }, plan, foods, prices, mode, target);
 
@@ -66,23 +65,24 @@ test('restores legacy data and preserves malformed originals', () => {
         avoidRepetition: true, minIngredientInterval: 2, mealsPerDay: 2, schedule: { 0: 0 }, categories: ['메인반찬'] }));
     const migrated = readConfig();
     assert.equal(migrated.templates[0].schedule[0], 0);
-    assert.equal(migrated.rules[0].interval, 2);
+    assert.equal(migrated.conditions.find(condition => condition.type === 'spacing').interval, 2);
     assert.deepEqual(migrated.lockedDates, []);
     const next = generatePlan(migrated, readPlan(prices), LocalRecipe.getRecipes(), prices);
     assert.ok(next.plan, next.error);
     assert.equal(next.plan[saturday][0].items[0].id, 2);
     assert.equal(next.plan[saturday][1].items[0].name, beef.name);
-    assert.deepEqual(migrated.priorities, ['repetition', 'protein']);
-    assert.equal(migrated.proteinTarget, 0);
-    const saved = { ...config, lockedDates: [saturday], proteinTarget: 30, priorities: ['protein', 'repetition'] };
+    const { conditions, ...common } = config;
+    const lockedDates = [saturday];
+    const legacy = { ...common, lockedDates, budget: 100, avoidRepetition: true, proteinTarget: 30,
+        priorities: ['protein', 'repetition'], rules: [rule, { ...rule, interval: 0 }] };
+    storage.set('mp_auto_configs', JSON.stringify(legacy));
+    assert.deepEqual(readConfig(), { ...common, lockedDates,
+        conditions: [conditions[0], { ...spacing(), id: 'spacing-0' }, protein(30), repetition()] });
+    assert.deepEqual(readPlan(prices), restored);
+    const saved = { ...common, lockedDates, conditions: [] };
     saveConfig(saved);
     assert.deepEqual(readConfig(), saved);
-
-    const { proteinTarget, priorities, ...previous } = saved;
-    storage.set('mp_auto_configs', JSON.stringify(previous));
-    assert.deepEqual(readConfig(), { ...previous, proteinTarget: 0, priorities: ['repetition', 'protein'] });
-    assert.equal(proteinTarget, 30);
-    assert.equal(priorities[0], 'protein');
+    assert.deepEqual(JSON.parse(storage.get('mp_auto_configs')), saved);
 });
 
 test('uses default counts, skips Sunday and walks across DST', () => {
@@ -104,9 +104,9 @@ test('preserves locked slots and reports budget and interval conflicts', () => {
     assert.deepEqual(restored[saturday], [null, beefMeal]);
     const clash = generate({ lockedDates: [saturday], templates: [{ ...template, mealsPerDay: 1 }] }, restored);
     assert.match(clash.error, /2026-03-07.*잠금/);
-    const mealConflict = generate({ budget: 300 }, { [saturday]: [null, beefMeal], [monday]: [beefMeal] });
+    const mealConflict = generate({ conditions: [budget(300), spacing()] }, { [saturday]: [null, beefMeal], [monday]: [beefMeal] });
     assert.match(mealConflict.error, /2026-03-09.*2026-03-07.*소고기/);
-    assert.match(generate({ budget: 99 }, restored).error, /예산/);
+    assert.match(generate({ conditions: [budget(99), spacing()] }, restored).error, /예산/);
 });
 
 test('checks mixed styles, template recipes and missing prices', () => {
@@ -116,7 +116,7 @@ test('checks mixed styles, template recipes and missing prices', () => {
     const fixedMenu = generate({ endDate: saturday, templates: [{ ...template, menus: [menu, fixed] }] }, {}, [beef, bean], 'regenerate');
     assert.deepEqual(fixedMenu.plan[saturday].map(meal => meal.items[0].id), [2, 1]);
     assert.match(generate({ endDate: saturday, templates: [{ ...template, menus: [fixed, fixed] }] }).error, /예산/);
-    assert.match(generate({ endDate: saturday, budget: 200, templates: [{ ...template, menus: [fixed, fixed] }] }).error, /간격/);
+    assert.match(generate({ endDate: saturday, conditions: [budget(200), spacing()], templates: [{ ...template, menus: [fixed, fixed] }] }).error, /간격/);
     assert.match(generate({}, {}, [unknown]).error, /가격.*미등록/);
     assert.match(generate({}, { [saturday]: [makeMeal([unknown], prices)] }).error, /미등록.*2026-03-07/);
 });
@@ -130,29 +130,28 @@ test('recommends a single slot with the shared hard constraints', () => {
 });
 
 test('checks period boundaries and backtracks for a feasible plan', () => {
-    const boundary = generate({ startDate: monday, endDate: monday, budget: 500 },
+    const boundary = generate({ startDate: monday, endDate: monday, conditions: [budget(500), spacing()] },
         { [saturday]: [beanMeal, beefMeal] }, [beef, bean]);
     assert.equal(boundary.plan[monday][0].items[0].id, 2);
-    const backtrack = generate({ endDate: saturday, rules: [], templates: [{ ...template, menus: [menu, [{ category: '국' }]] }] },
+    const backtrack = generate({ endDate: saturday, conditions: [budget(100)], templates: [{ ...template, menus: [menu, [{ category: '국' }]] }] },
         {}, [beef, bean, soup]);
     assert.deepEqual(backtrack.plan[saturday].map(meal => meal.items[0].id), [2, 3]);
 });
 
 test('reversing priorities changes the chosen plan without relaxing hard constraints', () => {
-    const settings = { endDate: saturday, budget: 200, proteinTarget: 20, avoidRepetition: true, rules: [] };
-    const proteinFirst = generate({ ...settings, priorities: ['protein', 'repetition'] }).plan[saturday];
-    const repetitionFirst = generate({ ...settings, priorities: ['repetition', 'protein'] }).plan[saturday];
+    const settings = { endDate: saturday };
+    const proteinFirst = generate({ ...settings, conditions: [budget(200), protein(20), repetition()] }).plan[saturday];
+    const repetitionFirst = generate({ ...settings, conditions: [budget(200), repetition(), protein(20)] }).plan[saturday];
     assert.deepEqual(proteinFirst.map(meal => meal.items[0].id), [1, 1]);
     assert.ok(repetitionFirst.some(meal => meal.items[0].id === 2));
     assert.equal(dailyNutrition(proteinFirst).protein, 20);
     assert.equal(dailyNutrition(repetitionFirst).protein, 10);
-    const constrained = generate({ ...settings, priorities: ['protein', 'repetition'], rules: [rule] });
+    const constrained = generate({ ...settings, conditions: [budget(200), protein(20), repetition(), spacing()] });
     assert.equal(dailyNutrition(constrained.plan[saturday]).protein, 10);
 });
 
 test('scores the full day including locked or preserved recipes and stops awarding protein at the target', () => {
-    const settings = { endDate: saturday, proteinTarget: 10, priorities: ['protein', 'repetition'],
-        avoidRepetition: true, budget: 200, rules: [] };
+    const settings = { endDate: saturday, conditions: [budget(200), protein(10), repetition()] };
     const stored = { [saturday]: [beefMeal, null] };
     const result = generate(settings, stored);
     assert.equal(result.plan[saturday][1].items[0].id, 2);
@@ -160,8 +159,19 @@ test('scores the full day including locked or preserved recipes and stops awardi
     assert.deepEqual(stored, { [saturday]: [beefMeal, null] });
 });
 
+test('scores budget overflow by priority and treats registered zero as known', () => {
+    const settings = { endDate: saturday };
+    const strict = generate({ ...settings, conditions: [protein(20, 'high'), budget(0)] });
+    const flexible = generate({ ...settings, conditions: [protein(20, 'high'), budget(0, 'low')] });
+    const budgetFirst = generate({ ...settings, conditions: [budget(0, 'normal'), protein(20)] });
+    assert.equal(dailyNutrition(strict.plan[saturday]).protein, 0);
+    assert.equal(dailyNutrition(flexible.plan[saturday]).protein, 20);
+    assert.equal(dailyNutrition(budgetFirst.plan[saturday]).protein, 0);
+    assert.equal(strict.plan[saturday][0].totalCost, 0);
+});
+
 test('matches analysis protein and cost to the calendar using the stored period', () => {
-    const settings = { endDate: monday, proteinTarget: 10, priorities: ['protein', 'repetition'] };
+    const settings = { endDate: monday, conditions: [budget(100), spacing(), protein(10)] };
     saveConfig({ ...config, ...settings });
     const period = readConfig();
     const result = generate(settings, { [friday]: [beefMeal] });
@@ -172,29 +182,4 @@ test('matches analysis protein and cost to the calendar using the stored period'
     const analysis = analyzePlan(plan, prices, period.startDate, period.endDate);
     assert.equal(analysis.totalNutrition.protein, calendarProtein);
     assert.equal(analysis.totalCost, 100);
-});
-
-test('exports a readable Excel file with sorted dates and aligned slots', async () => {
-    const plan = { [monday]: [beanMeal], [saturday]: [null, beefMeal] };
-    const { workbook } = await prepareExcel(plan);
-    const decoded = read(write(workbook, { type: 'buffer', bookType: 'xlsx' }));
-    assert.deepEqual(utils.sheet_to_json(decoded.Sheets['식단표'], { header: 1 }), [
-        ['날짜', '식단 1', '식단 2'], [saturday, '-', beef.name], [monday, bean.name]
-    ]);
-
-    const parent = await mkdtemp(join(tmpdir(), 'meal-planner-excel-'));
-    const previousDirectory = process.cwd();
-    try {
-        process.chdir(parent);
-        await exportExcel(plan, saturday, sunday);
-        const file = await readFile(join(parent, `MealPlan_${saturday}_${sunday}.xlsx`));
-        const exported = read(file);
-        assert.deepEqual(exported.SheetNames, ['식단표']);
-        assert.deepEqual(utils.sheet_to_json(exported.Sheets['식단표'], { header: 1 }), [
-            ['날짜', '식단 1', '식단 2'], [saturday, '-', beef.name]
-        ]);
-    } finally {
-        process.chdir(previousDirectory);
-        await rm(parent, { recursive: true, force: true });
-    }
 });

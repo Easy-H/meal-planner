@@ -1,3 +1,4 @@
+import { getProteinTarget } from '../features/meal-planner/api/conditions';
 import { useState, useMemo } from 'react';
 import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
 import IngredientFormModal from '../features/inventory/components/IngredientFormModal';
@@ -24,7 +25,7 @@ function AnalysisPage() {
     const [plan] = useState(() => readPlan(prices));
     const [savedConfig] = useState(readConfig);
     const [{ startDate, endDate }, setPeriod] = useState({ startDate: savedConfig.startDate, endDate: savedConfig.endDate });
-    const { proteinTarget } = savedConfig;
+    const proteinTarget = getProteinTarget(savedConfig.conditions);
     const [priceName, setPriceName] = useState<string>();
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');

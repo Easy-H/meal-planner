@@ -2,17 +2,15 @@ import { isRecord, localData, nonnegative } from '../../../common/api/localData'
 import { isFood } from '../../recipes/api/types';
 import type { IngredientPrices } from '../../inventory/api/types';
 import { isDateKey } from './dates';
-import { defaultPriorities } from './preferences';
+import { isConditionList, newCondition } from './conditions';
 import { makeMeal } from './mealMetrics';
 import { categories, maxSlots } from './template';
-import type { AutoConfigs, Food, Plan, Template } from './types';
+import type { AutoConfigs, Food, GenerationCondition, IngredientRule, Plan, Template } from './types';
+
+const legacyPriorities = ['repetition', 'protein'] as const;
 
 const defaults: AutoConfigs = {
-    budget: 100000,
-    avoidRepetition: true,
-    proteinTarget: 0,
-    priorities: defaultPriorities,
-    rules: [],
+    conditions: [newCondition('budget', 'budget'), newCondition('repetition', 'repetition')],
     templates: [{ name: '기본', mealsPerDay: 3, schedule: { 0: 0, 6: 2 }, menus: [] }],
     templateIndex: 0,
     lockedDates: [],
@@ -37,13 +35,18 @@ function isTemplate(value: unknown): value is Template {
 }
 
 function isConfig(value: unknown): value is Record<string, unknown> {
-    if (!isRecord(value) || !nonnegative(value.budget) || typeof value.avoidRepetition !== 'boolean' ||
-        !isDateKey(value.startDate) || !(value.endDate === null || isDateKey(value.endDate))) return false;
+    if (!isRecord(value) || !isDateKey(value.startDate) ||
+        !(value.endDate === null || isDateKey(value.endDate))) return false;
 
+    const common = Array.isArray(value.templates) && value.templates.length > 0 && value.templates.every(isTemplate) &&
+        slotCountIndex(value.templateIndex, value.templates.length) &&
+        Array.isArray(value.lockedDates) && value.lockedDates.every(isDateKey);
+    if (Object.hasOwn(value, 'conditions')) return common && isConditionList(value.conditions);
+    if (!nonnegative(value.budget) || typeof value.avoidRepetition !== 'boolean') return false;
     if (value.proteinTarget !== undefined && !nonnegative(value.proteinTarget)) return false;
     if (value.priorities !== undefined && (!Array.isArray(value.priorities) ||
-        value.priorities.length !== defaultPriorities.length ||
-        !defaultPriorities.every(preference => (value.priorities as unknown[]).includes(preference)))) return false;
+        value.priorities.length !== legacyPriorities.length ||
+        !legacyPriorities.every(preference => (value.priorities as unknown[]).includes(preference)))) return false;
 
     if (value.templates === undefined) {
         return slotCount(value.mealsPerDay) && isSchedule(value.schedule) &&
@@ -51,12 +54,33 @@ function isConfig(value: unknown): value is Record<string, unknown> {
             nonnegative(value.minIngredientInterval);
     }
 
-    return Array.isArray(value.templates) && value.templates.length > 0 && value.templates.every(isTemplate) &&
-        nonnegative(value.templateIndex) && Number.isInteger(value.templateIndex) && value.templateIndex < value.templates.length &&
-        Array.isArray(value.lockedDates) && value.lockedDates.every(isDateKey) &&
-        Array.isArray(value.rules) && value.rules.every(rule =>
-            isRecord(rule) && typeof rule.ingredient === 'string' && typeof rule.category === 'string' &&
-            nonnegative(rule.interval) && Number.isInteger(rule.interval));
+    return common && Array.isArray(value.rules) && value.rules.every(rule =>
+        isRecord(rule) && typeof rule.ingredient === 'string' && typeof rule.category === 'string' &&
+        nonnegative(rule.interval) && Number.isInteger(rule.interval));
+}
+
+function slotCountIndex(value: unknown, length: number) {
+    return nonnegative(value) && Number.isInteger(value) && value < length;
+}
+
+function migrateConditions(saved: Record<string, unknown>): GenerationCondition[] {
+    const interval = Math.floor(saved.minIngredientInterval as number);
+    const rules = (saved.rules as IngredientRule[] | undefined) ??
+        ['돼지고기', '소고기', '닭고기', '생선'].map(ingredient => ({ ingredient, category: '', interval }));
+    const conditions: GenerationCondition[] = [{ id: 'budget', type: 'budget', priority: 'required', amount: saved.budget as number }];
+    rules.forEach((rule, index) => {
+        if (rule.interval > 0 && rule.ingredient.trim()) conditions.push({
+            ...rule, interval: Math.min(rule.interval, Number.MAX_SAFE_INTEGER), ingredient: rule.ingredient.trim(),
+            id: `spacing-${index}`, type: 'spacing', priority: 'required'
+        });
+    });
+    for (const type of (saved.priorities as typeof legacyPriorities | undefined) ?? legacyPriorities) {
+        if (type === 'repetition' && saved.avoidRepetition) conditions.push(newCondition(type, type));
+        if (type === 'protein' && nonnegative(saved.proteinTarget) && saved.proteinTarget > 0) {
+            conditions.push({ id: type, type, priority: 'normal', grams: saved.proteinTarget });
+        }
+    }
+    return conditions;
 }
 
 type StoredPlan = Record<string, ({ items: Food[]; error?: boolean } | null)[]>;
@@ -72,22 +96,18 @@ const configData = localData('mp_auto_configs', isConfig);
 
 export function readConfig(): AutoConfigs {
     const saved = configData.read({ ...defaults });
-    if (isTemplate((saved.templates as unknown[])?.[0])) return { ...defaults, ...saved } as AutoConfigs;
-
     const menu = ((saved.categories as string[]) ?? categories).map(category => ({ category }));
-    const interval = Math.floor(saved.minIngredientInterval as number);
+    const templates = (saved.templates as Template[] | undefined) ?? [{
+        name: '기본', mealsPerDay: saved.mealsPerDay as number, schedule: saved.schedule as Record<number, number>,
+        menus: Array.from({ length: maxSlots }, () => menu)
+    }];
     return {
-        ...defaults,
-        budget: saved.budget as number,
-        avoidRepetition: saved.avoidRepetition as boolean,
+        conditions: (saved.conditions as GenerationCondition[] | undefined) ?? migrateConditions(saved),
         startDate: saved.startDate as string,
         endDate: saved.endDate as string | null,
-        templates: [{
-            name: '기본', mealsPerDay: saved.mealsPerDay as number, schedule: saved.schedule as Record<number, number>,
-            menus: Array.from({ length: maxSlots }, () => menu)
-        }],
-        rules: interval > 0 ? ['돼지고기', '소고기', '닭고기', '생선'].map(ingredient =>
-            ({ ingredient, category: '', interval })) : []
+        templates,
+        templateIndex: (saved.templateIndex as number | undefined) ?? 0,
+        lockedDates: (saved.lockedDates as string[] | undefined) ?? []
     };
 }
 

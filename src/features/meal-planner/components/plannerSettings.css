@@ -25,3 +25,13 @@
 .planner-protein-result {
     font-size: 0.85rem;
 }
+
+.planner-condition-actions {
+    display: flex;
+}
+
+.planner-condition-error {
+    flex-basis: 100%;
+    order: 1;
+    margin: 0;
+}

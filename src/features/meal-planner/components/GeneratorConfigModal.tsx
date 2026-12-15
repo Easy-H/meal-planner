@@ -1,10 +1,11 @@
-import { Copy, Plus, Trash2 } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import IconButton from '../../../common/components/IconButton';
 import Dialog from '../../../common/components/Dialog';
 import { useState } from 'react';
 import { categories } from '../api/template';
 import type { AutoConfigs, Food, GenerationMode, Template } from '../api/types';
-import { PreferenceEditor } from './PreferenceEditor';
+import { ConditionEditor } from './ConditionEditor';
+import { isConditionList } from '../api/conditions';
 import { TemplateEditor } from './TemplateEditor';
 
 interface Props {
@@ -22,7 +23,7 @@ export default function GeneratorConfigModal({ initialConfig, foods, ingredients
     const [mode, setMode] = useState<GenerationMode>('fill');
     const template = config.templates[config.templateIndex];
     const available = [...new Set([...categories, ...foods.map(food => food.category)])];
-    const valid = Boolean(template.name.trim()) && config.rules.every(rule => rule.ingredient.trim());
+    const valid = Boolean(template.name.trim()) && isConditionList(config.conditions);
 
     function updateTemplate(updated: Template) {
         setConfig({ ...config, templates: config.templates.map((item, index) => index === config.templateIndex ? updated : item) });
@@ -47,49 +48,8 @@ export default function GeneratorConfigModal({ initialConfig, foods, ingredients
                 })}><Copy aria-hidden="true" /></IconButton>
             </div>
             <TemplateEditor template={template} foods={foods} onChange={updateTemplate} />
-            <fieldset>
-                <legend>필수 조건</legend>
-                <label>기간 총예산 (원) <input type="number" min={0} value={config.budget}
-                    onChange={event => setConfig({ ...config, budget: Math.max(0, Number(event.target.value)) })} /></label>
-                <p>날짜 잠금은 캘린더에서 설정합니다.</p>
-                <p>재료 간격은 편성 슬롯으로 셉니다. 빈 슬롯은 세고 0끼인 날짜는 건너뜁니다.</p>
-                <datalist id="planner-ingredients">
-                    {ingredients.map(name => <option key={name} value={name} />)}
-                </datalist>
-                <div className="section-header">
-                    <h3>재료 간격 규칙</h3>
-                    <IconButton label="재료 간격 규칙 추가" onClick={() => setConfig({
-                        ...config, rules: [...config.rules, { ingredient: '', category: '메인반찬', interval: 1 }]
-                    })}><Plus aria-hidden="true" /></IconButton>
-                </div>
-                {config.rules.map((rule, index) => {
-                    const update = (patch: Partial<typeof rule>) => setConfig({
-                        ...config, rules: config.rules.map((item, i) => i === index ? { ...item, ...patch } : item)
-                    });
-                    const ingredientError = !rule.ingredient.trim();
-                    const errorId = `planner-rule-${index}-error`;
-                    return (
-                        <div key={index} className="planner-settings-row">
-                            <label>연속 금지 재료 <input required list="planner-ingredients" value={rule.ingredient}
-                                aria-invalid={ingredientError} aria-describedby={ingredientError ? errorId : undefined}
-                                onChange={event => update({ ingredient: event.target.value })} /></label>
-                            {ingredientError && <p id={errorId} className="field-error">재료명을 입력해 주세요.</p>}
-                            <label>적용 카테고리 <select value={rule.category}
-                                onChange={event => update({ category: event.target.value })}>
-                                <option value="">전체 카테고리</option>
-                                {[...new Set([...available, rule.category].filter(Boolean))].map(category =>
-                                    <option key={category}>{category}</option>)}
-                            </select></label>
-                            <label>금지 간격 (끼니) <input type="number" min={1} value={rule.interval}
-                                onChange={event => update({ interval: Math.max(1, Math.trunc(Number(event.target.value))) })} /></label>
-                            <IconButton label={`${index + 1}번 재료 간격 규칙 삭제`} onClick={() => setConfig({
-                                ...config, rules: config.rules.filter((_, i) => i !== index)
-                            })}><Trash2 aria-hidden="true" /></IconButton>
-                        </div>
-                    );
-                })}
-            </fieldset>
-            <PreferenceEditor config={config} onChange={setConfig} />
+            <ConditionEditor conditions={config.conditions} ingredients={ingredients} categories={available}
+                onChange={conditions => setConfig({ ...config, conditions })} />
             <label>생성 방식 <select value={mode} onChange={event => setMode(event.target.value as GenerationMode)}>
                 <option value="fill">빈 슬롯 채우기</option>
                 <option value="regenerate">잠금이 없는 날짜 재생성</option>
@@ -105,5 +65,6 @@ export default function GeneratorConfigModal({ initialConfig, foods, ingredients
 }
 
 function clean(config: AutoConfigs): AutoConfigs {
-    return { ...config, rules: config.rules.map(rule => ({ ...rule, ingredient: rule.ingredient.trim() })) };
+    return { ...config, conditions: config.conditions.map(condition => condition.type === 'spacing'
+        ? { ...condition, ingredient: condition.ingredient.trim() } : condition) };
 }

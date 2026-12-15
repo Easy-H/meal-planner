@@ -1,6 +1,12 @@
-import { compareScores } from './preferences';
 import { matchesRecipe } from './template';
 import type { Food, MenuSlot } from './types';
+
+export function compareScores(left: number[], right: number[]) {
+    for (const [index, value] of left.entries()) {
+        if (value !== right[index]) return value - right[index];
+    }
+    return 0;
+}
 
 export function candidatePools(slots: MenuSlot[], foods: Food[], score: (food: Food) => number[]) {
     return slots.map(slot => foods.filter(food => slot.recipeId === undefined

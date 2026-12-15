@@ -4,7 +4,7 @@ import MealSlot from './MealSlot';
 import NutrientChart from './NutrientChart';
 import type { Plan, Template } from '../api/types';
 import { dateRange, localDate } from '../api/dates';
-import { dailyNutrition } from '../api/preferences';
+import { dailyNutrition } from '../api/mealMetrics';
 import { mealCount } from '../api/template';
 
 interface CalendarViewProps {
