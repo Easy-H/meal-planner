@@ -35,15 +35,12 @@ const filterTab: ViewStyle & TextStyle= {
     borderRadius: 8, // Changed from '8px' to 8 for React Native compatibility
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: vars.surface,
     fontSize: 11,
     color: '#666'
 };
 
 const activeTab: ViewStyle & TextStyle = {
     backgroundColor: vars.box,
-    borderColor: vars.primary,
     color: vars.primary,
     fontWeight: 'bold',
 };

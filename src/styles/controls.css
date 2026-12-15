@@ -3,12 +3,14 @@ button, input, select, textarea {
     color: inherit;
     max-width: 100%;
     min-height: var(--control-size);
-    border: 1px solid var(--color-control-border);
+    border: 0;
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
+    background: var(--control-background, var(--color-surface));
     padding: var(--space-2) var(--space-3);
-    transition: background-color 150ms, border-color 150ms, color 150ms;
+    transition: background-color 150ms, color 150ms;
 }
+
+.modal-content { --control-background: var(--color-canvas); }
 
 textarea { border-radius: calc(var(--control-size) / 2); }
 
@@ -84,8 +86,13 @@ label:has(> input:is([type="checkbox"], [type="radio"])) {
 }
 
 @media (forced-colors: active) {
+    .radio-segments > label:has(:checked) {
+        forced-color-adjust: none;
+        color: HighlightText;
+    }
+
     .radio-segments > label:has(:checked)::before {
-        border: 2px solid Highlight;
+        background: Highlight;
     }
 }
 
@@ -103,7 +110,6 @@ button:not(:disabled):active { background-color: var(--color-border); }
 .primary-btn {
     color: var(--color-on-primary);
     background: var(--color-primary);
-    border-color: var(--color-primary);
 }
 
 .primary-btn:not(:disabled):hover { background-color: var(--color-primary-hover); }
@@ -121,7 +127,6 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 button[aria-busy="true"] { cursor: progress; }
 
 button.text-btn, button.danger-btn {
-    border-color: transparent;
     background: transparent;
 }
 button.text-btn { color: var(--color-primary); }
@@ -136,13 +141,16 @@ button.danger-btn:not(:disabled):hover { background: var(--color-danger-surface)
 .react-datepicker-wrapper, .react-datepicker__input-container { max-width: 100%; }
 .range-picker { width: 15rem; }
 .react-datepicker__navigation { min-width: 44px; }
+.react-datepicker :is(.react-datepicker__month-select, .react-datepicker__year-select, .react-datepicker__month-year-select) {
+    border: 0;
+    border-radius: var(--radius-pill);
+}
 .react-datepicker__input-container .react-datepicker__calendar-icon { pointer-events: none; }
 
 .icon-btn {
     position: relative;
     flex-shrink: 0;
     padding-inline: var(--space-2);
-    border: 0;
 }
 
 button.icon-btn,

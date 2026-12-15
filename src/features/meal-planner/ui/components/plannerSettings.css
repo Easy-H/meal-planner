@@ -2,19 +2,6 @@
     max-height: 85dvh;
 }
 
-.planner-settings :is(input, select, button) {
-    border: 0;
-}
-
-.planner-settings :is(input, select),
-.planner-settings .secondary-btn:not(:disabled, :hover, :active) {
-    background-color: var(--color-canvas);
-}
-
-.planner-settings :is(input, select)[aria-invalid="true"] {
-    background-color: var(--color-danger-surface);
-}
-
 .planner-settings fieldset {
     margin: 0.75rem 0;
     padding: 0;

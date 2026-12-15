@@ -19,7 +19,6 @@ export default function LinkButton({ style, children, ...props }: LinkButtonProp
 
 const closeButtonStyle: ViewStyle & TextStyle = {
     backgroundColor: 'transparent',
-    borderColor: 'transparent',
     color: '#888',
     textDecorationLine: 'underline',
     cursor: 'pointer',

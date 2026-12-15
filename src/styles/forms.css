@@ -13,7 +13,7 @@
 .list-empty { display: grid; justify-items: start; gap: var(--space-3); }
 .form-fields { display: grid; gap: var(--space-3); }
 .field-error { color: var(--color-danger); font-size: .875rem; }
-[aria-invalid="true"] { border-color: var(--color-danger); }
+:is(input, select, textarea)[aria-invalid="true"] { background-color: var(--color-danger-surface); }
 
 .toolbar-feedback { flex-basis: 100%; }
 .form-columns { min-inline-size: 0; }

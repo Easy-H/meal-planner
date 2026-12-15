@@ -9,9 +9,9 @@ interface InputTextProps extends TextInputProps {
 export default function InputText({ style, ...props }: InputTextProps) {
     return (
         <TextInput
+            underlineColorAndroid="transparent"
             style={[localStyles.inputBasic,
             {
-                borderColor: vars.surface,
                 backgroundColor: vars.background,
                 color: vars.text,
 
@@ -26,7 +26,6 @@ const localStyles = StyleSheet.create({
     inputBasic: {
         padding: 14,
         borderRadius: 8,
-        borderWidth: 1,
         fontSize: 20,
     },
 })
