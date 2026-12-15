@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { generatePlan } from '../src/features/meal-planner/api/meal-planner.ts';
+import { getProteinTarget, isConditionList, redundantConditionIds } from '../src/features/meal-planner/api/conditions.ts';
 import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
 import { dailyNutrition } from '../src/features/meal-planner/api/mealMetrics.ts';
 
@@ -84,4 +85,32 @@ test('distinguishes the search limit from exhausted candidates', () => {
     const best = generate({ ...settings, conditions: [protein(1)] }, {}, foods);
     assert.ok(best.plan);
     assert.equal(best.limited, true);
+});
+
+test('combines a required budget cap with a tighter preferred budget', () => {
+    const conditions = [budget(100), { ...budget(0, 'normal'), id: 'preferred-budget' }];
+    const settings = { endDate: saturday, templates: [{ ...template, mealsPerDay: 1 }], conditions };
+    const result = generate(settings);
+    assert.equal(result.plan[saturday][0].items[0].id, bean.id);
+    assert.equal(generate(settings, {}, [beef]).plan[saturday][0].items[0].id, beef.id);
+});
+
+test('warns on overlapping conditions only when another condition already covers them', () => {
+    const conditions = [
+        budget(100),
+        { ...budget(90), id: 'tighter-budget' },
+        { ...budget(80, 'high'), id: 'preferred-budget' },
+        { ...protein(20, 'required'), id: 'minimum' },
+        { ...protein(30, 'required'), id: 'stronger-minimum' },
+        { ...protein(40, 'high'), id: 'preferred-protein' },
+        repetition('high'),
+        { ...repetition(), id: 'repeated-repetition' },
+        spacing(),
+        { ...spacing(), id: 'all-categories', category: '', interval: 2 },
+        { ...spacing(), id: 'other-ingredient', ingredient: '콩' }
+    ];
+    assert.equal(isConditionList(conditions), true);
+    assert.equal(isConditionList([...conditions, budget(120)]), false);
+    assert.deepEqual(redundantConditionIds(conditions), new Set(['budget', 'minimum', 'repeated-repetition', 'spacing']));
+    assert.equal(getProteinTarget(conditions), 30);
 });

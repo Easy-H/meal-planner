@@ -2,7 +2,7 @@ import { isRecord, nonnegative } from '../../../common/api/localData';
 import type { ConditionPriority, GenerationCondition } from './types';
 
 export const priorityLabels = {
-    required: '매우 높음(필수)',
+    required: '필수',
     high: '높음',
     normal: '보통',
     low: '낮음'
@@ -51,11 +51,39 @@ function isCondition(value: unknown): value is GenerationCondition {
 
 export function isConditionList(value: unknown): value is GenerationCondition[] {
     if (!Array.isArray(value) || !value.every(isCondition)) return false;
-    const singletons = value.filter(condition => condition.type !== 'spacing');
-    return new Set(value.map(condition => condition.id)).size === value.length &&
-        new Set(singletons.map(condition => condition.type)).size === singletons.length;
+    return new Set(value.map(condition => condition.id)).size === value.length;
+}
+
+export function redundantConditionIds(conditions: GenerationCondition[]) {
+    const ordered = conditions.filter(condition => !conditionError(condition)).toSorted(comparePriority);
+    const redundant = ordered.filter((condition, index) => ordered.some((other, otherIndex) => {
+        if (otherIndex === index || !coversCondition(other, condition)) return false;
+        if (otherIndex < index) return true;
+        return other.priority === 'required' && condition.priority === 'required' && !coversCondition(condition, other);
+    }));
+    return new Set(redundant.map(condition => condition.id));
+}
+
+function comparePriority(a: GenerationCondition, b: GenerationCondition) {
+    return conditionPriorities.indexOf(a.priority) - conditionPriorities.indexOf(b.priority);
+}
+
+function coversCondition(other: GenerationCondition, condition: GenerationCondition) {
+    switch (condition.type) {
+        case 'budget': return other.type === 'budget' && other.amount <= condition.amount;
+        case 'protein': return other.type === 'protein' && other.grams >= condition.grams;
+        case 'repetition': return other.type === 'repetition';
+        case 'spacing':
+            if (other.type !== 'spacing' || other.ingredient.trim() !== condition.ingredient.trim()) return false;
+            if (other.priority === 'required') {
+                return (!other.category || other.category === condition.category) && other.interval >= condition.interval;
+            }
+            return other.category === condition.category && other.interval === condition.interval;
+    }
 }
 
 export function getProteinTarget(conditions: GenerationCondition[]) {
-    return conditions.find(condition => condition.type === 'protein')?.grams ?? 0;
+    const goals = conditions.filter(condition => condition.type === 'protein').toSorted(comparePriority);
+    const required = goals.filter(condition => condition.priority === 'required');
+    return required.length ? Math.max(...required.map(condition => condition.grams)) : goals[0]?.grams ?? 0;
 }
