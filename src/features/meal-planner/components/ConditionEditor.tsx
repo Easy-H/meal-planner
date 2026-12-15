@@ -3,6 +3,7 @@ import { useId } from 'react';
 import IconButton from '../../../common/components/IconButton';
 import { conditionError, conditionLabels, nutrientLabels, nutritionRule, priorityLabels, redundantConditionIds } from '../api/conditions';
 import type { ConditionPriority, GenerationCondition, Nutrient } from '../api/types';
+import { ConditionList } from './ConditionList';
 import './plannerConditions.css';
 
 type Props = {
@@ -42,7 +43,7 @@ export function ConditionEditor({ conditions, ingredients, categories, preceding
                         <span>우선순위</span>
                         <span>관리</span>
                     </div>
-                    <ul className="planner-condition-list" role="list">
+                    <ConditionList scrollable={conditions.length >= 5}>
                         {conditions.map((condition, index) => {
                             const label = conditionLabels[condition.type];
                             const rule = nutritionRule(condition);
@@ -84,7 +85,7 @@ export function ConditionEditor({ conditions, ingredients, categories, preceding
                                 </li>
                             );
                         })}
-                    </ul>
+                    </ConditionList>
                 </>
             )}
         </section>

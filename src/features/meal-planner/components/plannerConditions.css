@@ -16,6 +16,38 @@
     display: none;
 }
 
+.planner-condition-scroll[data-scrollable] {
+    position: relative;
+    --condition-scroll-blur-height: 0.75rem;
+}
+
+.planner-condition-scroll[data-scrollable] .planner-condition-viewport {
+    max-height: min(18rem, 45dvh);
+    overflow-y: auto;
+    scroll-padding-block: var(--condition-scroll-blur-height);
+}
+
+.planner-condition-scroll[data-above]::before,
+.planner-condition-scroll[data-below]::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    height: var(--condition-scroll-blur-height);
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+}
+
+.planner-condition-scroll[data-above]::before {
+    inset-block-start: 0;
+    mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+.planner-condition-scroll[data-below]::after {
+    inset-block-end: 0;
+    mask-image: linear-gradient(to top, black, transparent);
+}
+
 .planner-condition-list {
     margin: 0;
     padding: 0;
