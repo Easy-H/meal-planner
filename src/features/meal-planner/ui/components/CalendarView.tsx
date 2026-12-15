@@ -97,7 +97,7 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
 
     return (
         <div ref={displayRef} className={`planner-display ${viewMode}-view`} role={calendar ? 'region' : undefined}
-            aria-label={calendar ? '7열 식단 달력' : undefined} tabIndex={calendar ? 0 : undefined}>
+            aria-label={calendar ? '7열 식단 달력' : undefined}>
             {calendar && weekdays.map(day => <div key={day} className="calendar-weekday-header">{day}</div>)}
             {Array.from({ length: padding }, (_, i) => <div key={i} aria-hidden="true" />)}
             {dates.map(entry => (

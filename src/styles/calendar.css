@@ -52,10 +52,9 @@ button.planner-reset-btn:disabled {
 }
 
 .calendar-view {
-    grid-template-columns: repeat(7, minmax(7rem, 1fr));
-    gap: var(--space-2);
-    overflow-x: auto;
-    padding-block-end: var(--space-2);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-2) min(var(--space-2), 1%);
+    overflow-wrap: anywhere;
 }
 
 .calendar-day {
@@ -74,15 +73,45 @@ button.planner-reset-btn:disabled {
 }
 
 .calendar-view .day-editor {
-    padding: var(--space-2);
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-2) min(var(--space-2), 8%);
 }
 
-.calendar-view .meal-actions button {
+.calendar-view button {
+    min-inline-size: min(var(--control-size), 100%);
     padding-inline: var(--space-1);
 }
 
+.calendar-view .meal-slot {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.calendar-view .meal-actions {
+    max-inline-size: 100%;
+}
+
+.calendar-view .day-header {
+    flex-wrap: wrap;
+}
+
+.calendar-view .icon-btn-tooltip {
+    inset-inline: 0 auto;
+    max-inline-size: min(7rem, 35vw);
+}
+
+.calendar-view .calendar-day:nth-child(7n + 5) .icon-btn-tooltip,
+.calendar-view .calendar-day:nth-child(7n + 6) .icon-btn-tooltip,
 .calendar-view .calendar-day:nth-child(7n) .icon-btn-tooltip {
     inset-inline: auto 0;
+}
+
+.calendar-view .nutrient-labels li {
+    display: block;
+}
+
+.calendar-view .nutrient-labels .n-bar {
+    display: inline-block;
+    margin-inline-end: var(--space-1);
 }
 
 .day-header {
@@ -139,7 +168,6 @@ button.planner-reset-btn:disabled {
     justify-self: end;
 }
 
-/* A seven-column view can be too narrow for the label and action buttons side by side. */
 .calendar-view .meal-slot.empty-meal-slot {
     grid-template-columns: minmax(0, 1fr);
 }
