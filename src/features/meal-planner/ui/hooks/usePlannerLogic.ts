@@ -4,9 +4,8 @@ import { priceService } from '../../../inventory/api/priceService';
 import { LocalRecipe } from '../../../recipes/api/LocalRecipe';
 import { generatePlan } from '../../domain/meal-planner';
 import { readConfig, readPlan, saveConfig, savePlan } from '../../adapters/plannerStorage';
-import { mealCount } from '../../domain/template';
 import { preparePlanClear } from '../../domain/clearPlan';
-import { makeMeal } from '../../domain/mealMetrics';
+import { prepareDateLock, prepareManualMeal, prepareSlotClear } from '../../domain/editPlan';
 import type { AutoConfigs, Food, GenerationMode, GeneratorSettings, Plan } from '../../domain/types';
 
 type Selector = { date: string; index: number };
@@ -50,13 +49,9 @@ export function usePlannerLogic() {
     }
 
     function handleSaveManualMeal(items: Food[]) {
-        if (!selectorConfig || !items.length) return;
-        const { date, index } = selectorConfig;
-        if (lockedDates.includes(date)) return;
-        const meals = Array.from({ length: Math.max(mealCount(template, date), plan[date]?.length ?? 0) },
-            (_, slot) => plan[date]?.[slot] ?? null);
-        meals[index] = makeMeal(items, prices);
-        if (persist({ ...plan, [date]: meals })) {
+        if (!selectorConfig) return;
+        const next = prepareManualMeal(plan, autoConfigs, selectorConfig, items, prices);
+        if (next && persist(next)) {
             setSelectorConfig(null);
             setNotice('끼니를 저장했습니다.');
         }
@@ -90,21 +85,13 @@ export function usePlannerLogic() {
     }
 
     function handleClearSlot(date: string, index: number) {
-        if (lockedDates.includes(date) || !plan[date]) return;
-        const meals = [...plan[date]];
-        meals[index] = null;
-        persist({ ...plan, [date]: meals });
+        const next = prepareSlotClear(plan, lockedDates, { date, index });
+        if (next) persist(next);
     }
 
     function toggleLock(date: string) {
-        if (lockedDates.includes(date)) {
-            persist(undefined, { ...autoConfigs, lockedDates: lockedDates.filter(value => value !== date) });
-            return;
-        }
-        const lastFilled = (plan[date]?.findLastIndex(Boolean) ?? -1) + 1;
-        const length = Math.max(mealCount(template, date), lastFilled);
-        const meals = Array.from({ length }, (_, index) => plan[date]?.[index] ?? null);
-        persist({ ...plan, [date]: meals }, { ...autoConfigs, lockedDates: [...lockedDates, date] });
+        const next = prepareDateLock(plan, autoConfigs, date);
+        persist(next.plan, next.config);
     }
 
     function handleClearPeriod() {
