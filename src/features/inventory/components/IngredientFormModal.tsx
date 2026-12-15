@@ -92,7 +92,6 @@ export default function IngredientFormModal({ ingredient, priceName, saveError, 
                 {invalid && <p role="alert">표시된 입력값을 확인해 주세요.</p>}
                 {saveError && <p role="alert">{saveError}</p>}
                 <div className="modal-actions">
-                    <button type="button" className="secondary-btn" onClick={onClose}>취소</button>
                     <button type="submit" className="primary-btn">{priceName ? '저장' : '목록에 적용'}</button>
                 </div>
             </form>

@@ -129,7 +129,6 @@ export default function RecipeFormModal({ recipe, initialName = '', onSave, onCl
                 {(nameError || (submitted && rows.some(row => ingredientError(row)))) && <p role="alert">표시된 입력값을 확인해 주세요.</p>}
                 {saveError && <p role="alert">{saveError}</p>}
                 <div className="modal-actions">
-                    <button type="button" className="secondary-btn" onClick={onClose}>취소</button>
                     <button type="submit" className="primary-btn">저장</button>
                 </div>
             </form>

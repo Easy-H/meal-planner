@@ -4,11 +4,12 @@ import { X } from 'lucide-react';
 interface DialogProps {
     title: string;
     className?: string;
+    showCloseButton?: boolean;
     onClose: () => void;
     children: ReactNode;
 }
 
-export default function Dialog({ title, className = '', onClose, children }: DialogProps) {
+export default function Dialog({ title, className = '', showCloseButton = true, onClose, children }: DialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
 
@@ -50,9 +51,11 @@ export default function Dialog({ title, className = '', onClose, children }: Dia
             onKeyDown={wrapTab} onCancel={event => { event.preventDefault(); onClose(); }}>
             <header className="dialog-heading">
                 <h2 id={titleId}>{title}</h2>
-                <button type="button" className="text-btn" aria-label="닫기" onClick={onClose}><X aria-hidden="true" /></button>
+                {showCloseButton && (
+                    <button type="button" className="text-btn" aria-label="닫기" onClick={onClose}><X aria-hidden="true" /></button>
+                )}
             </header>
-            {children}
+            <div className="dialog-body">{children}</div>
         </dialog>
     );
 }

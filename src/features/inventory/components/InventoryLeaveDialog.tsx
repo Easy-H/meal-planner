@@ -9,7 +9,7 @@ interface Props {
 
 export default function InventoryLeaveDialog({ error, onSave, onDiscard, onStay }: Props) {
     return (
-        <Dialog title="저장하지 않은 식재료 변경사항" onClose={onStay}>
+        <Dialog title="저장하지 않은 식재료 변경사항" showCloseButton={false} onClose={onStay}>
             <p>다른 화면으로 이동하기 전에 변경사항을 저장할 수 있습니다.</p>
             {error && <p role="alert">{error}</p>}
             <div className="modal-actions">

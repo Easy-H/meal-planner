@@ -76,7 +76,6 @@ export default function RecipeSelectorModal({ date, index, foods, currentMeal, s
             </div>
             <div className="modal-actions">
                 <button className="secondary-btn" onClick={recommend}>끼니 추천</button>
-                <button className="secondary-btn" onClick={onClose}>취소</button>
                 <button className="primary-btn" disabled={!selected.length} onClick={() => onSave(selected)}>저장</button>
             </div>
         </Dialog>
