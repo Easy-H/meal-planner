@@ -1,3 +1,4 @@
+import { customSlotCount, withCustomSlotCount } from './planSlots';
 import type { Plan } from './types';
 
 export function preparePlanClear(plan: Plan, lockedDates: string[], range?: { start: string; end: string }) {
@@ -9,7 +10,8 @@ export function preparePlanClear(plan: Plan, lockedDates: string[], range?: { st
         if (locked.has(date) || (range && (date < range.start || date > range.end))) continue;
         const filled = slots.filter(Boolean).length;
         if (!filled) continue;
-        delete next[date];
+        if (slots[customSlotCount]) next[date] = withCustomSlotCount(slots.map(() => null));
+        else delete next[date];
         days++;
         meals += filled;
     }

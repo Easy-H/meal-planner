@@ -1,4 +1,4 @@
-import { SlidersHorizontal, X } from 'lucide-react';
+import { Eraser, SlidersHorizontal, Trash2 } from 'lucide-react';
 import IconButton from '../../../../common/components/IconButton';
 import type { Meal } from '../../domain/types';
 
@@ -6,10 +6,11 @@ interface MealSlotProps {
     meal: Meal | null;
     index: number;
     onOpenSelector?: () => void;
-    onRemove?: () => void;
+    onClear?: () => void;
+    onDelete?: (button: HTMLButtonElement) => void;
 }
 
-function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
+function MealSlot({ meal, index, onOpenSelector, onClear, onDelete }: MealSlotProps) {
     const title = `끼니 ${index + 1}`;
     const filled = meal && !meal.error;
 
@@ -26,7 +27,7 @@ function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
                     </>
                 ) : <span className="empty-meal-label">빈 끼니</span>}
             </div>
-            {(onOpenSelector || (filled && onRemove)) && (
+            {(onOpenSelector || onClear || onDelete) && (
                 <div className="meal-actions">
                     {onOpenSelector && (
                         <IconButton className={filled ? 'text-btn' : undefined} onClick={onOpenSelector}
@@ -34,12 +35,17 @@ function MealSlot({ meal, index, onOpenSelector, onRemove }: MealSlotProps) {
                             {filled ? '편집' : <SlidersHorizontal aria-hidden="true" />}
                         </IconButton>
                     )}
-                    {filled && onRemove && (
-                        <IconButton label={`${title} 제거`}
+                    {filled && onClear && (
+                        <IconButton label={`${title} 비우기`}
                             onClick={event => {
                                 event.currentTarget.parentElement?.querySelector('button')?.focus();
-                                onRemove();
-                            }}><X aria-hidden="true" /></IconButton>
+                                onClear();
+                            }}><Eraser aria-hidden="true" /></IconButton>
+                    )}
+                    {onDelete && (
+                        <IconButton label={`${title} 삭제`} onClick={event => onDelete(event.currentTarget)}>
+                            <Trash2 aria-hidden="true" />
+                        </IconButton>
                     )}
                 </div>
             )}

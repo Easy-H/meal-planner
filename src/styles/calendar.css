@@ -109,7 +109,7 @@
 }
 
 .meal-slot.empty-meal-slot {
-    grid-template-columns: minmax(0, 1fr) var(--control-size);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-1);
     min-height: calc(var(--control-size) + 2 * var(--space-2) + 1px);
@@ -123,6 +123,16 @@
 
 .empty-meal-slot .meal-actions {
     justify-self: end;
+}
+
+/* A seven-column view can be too narrow for the label and action buttons side by side. */
+.calendar-view .meal-slot.empty-meal-slot {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.add-meal-btn {
+    justify-self: start;
+    font-size: 1.25rem;
 }
 
 .meal-items {

@@ -3,6 +3,7 @@ import { isFood } from '../../../common/models/food';
 import type { IngredientPrices } from '../../../common/models/ingredient';
 import { isDateKey } from '../domain/dates';
 import { isConditionList, newCondition } from '../domain/conditions';
+import { customSlotCount, withCustomSlotCount } from '../domain/planSlots';
 import { makeMeal } from '../domain/mealMetrics';
 import { categories, maxSlots } from '../domain/template';
 import type { AutoConfigs, Food, GenerationCondition, IngredientRule, Plan, Template } from '../domain/types';
@@ -83,12 +84,15 @@ function migrateConditions(saved: Record<string, unknown>): GenerationCondition[
     return conditions;
 }
 
-type StoredPlan = Record<string, ({ items: Food[]; error?: boolean } | null)[]>;
+type StoredSlots = ({ items: Food[]; error?: boolean } | null)[];
+type StoredPlan = Record<string, StoredSlots | { slots: StoredSlots }>;
 
 function isPlan(value: unknown): value is StoredPlan {
-    return isRecord(value) && Object.entries(value).every(([date, meals]) =>
-        isDateKey(date) && Array.isArray(meals) && meals.every(meal => meal === null ||
-            (isRecord(meal) && Array.isArray(meal.items) && meal.items.every(isFood))));
+    return isRecord(value) && Object.entries(value).every(([date, entry]) => {
+        const slots = isRecord(entry) ? entry.slots : entry;
+        return isDateKey(date) && Array.isArray(slots) && slots.every(meal => meal === null ||
+            (isRecord(meal) && Array.isArray(meal.items) && meal.items.every(isFood)));
+    });
 }
 
 const planData = localData('mp_current_plan', isPlan);
@@ -116,13 +120,16 @@ export function saveConfig(config: AutoConfigs) {
 }
 
 export function readPlan(prices: IngredientPrices): Plan {
-    return Object.fromEntries(Object.entries(planData.read({})).map(([date, meals]) => [
-        date, meals.map(meal => meal && !meal.error ? makeMeal(meal.items, prices) : null)
-    ]));
+    return Object.fromEntries(Object.entries(planData.read({})).map(([date, entry]) => {
+        const slots = Array.isArray(entry) ? entry : entry.slots;
+        const meals = slots.map(meal => meal && !meal.error ? makeMeal(meal.items, prices) : null);
+        return [date, Array.isArray(entry) ? meals : withCustomSlotCount(meals)];
+    }));
 }
 
 export function savePlan(plan: Plan) {
-    planData.write(Object.fromEntries(Object.entries(plan).map(([date, meals]) => [
-        date, meals.map(meal => meal ? { items: meal.items } : null)
-    ])));
+    planData.write(Object.fromEntries(Object.entries(plan).map(([date, meals]) => {
+        const slots = meals.map(meal => meal ? { items: meal.items } : null);
+        return [date, meals[customSlotCount] ? { slots } : slots];
+    })));
 }

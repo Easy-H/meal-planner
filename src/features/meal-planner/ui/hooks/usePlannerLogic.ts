@@ -5,7 +5,7 @@ import { LocalRecipe } from '../../../recipes/api/LocalRecipe';
 import { generatePlan } from '../../domain/meal-planner';
 import { readConfig, readPlan, saveConfig, savePlan } from '../../adapters/plannerStorage';
 import { preparePlanClear } from '../../domain/clearPlan';
-import { prepareDateLock, prepareManualMeal, prepareSlotClear } from '../../domain/editPlan';
+import { prepareDateLock, prepareManualMeal, prepareSlotClear, prepareSlotResize } from '../../domain/editPlan';
 import type { AutoConfigs, Food, GenerationMode, GeneratorSettings, Plan } from '../../domain/types';
 
 type Selector = { date: string; index: number };
@@ -85,8 +85,13 @@ export function usePlannerLogic() {
     }
 
     function handleClearSlot(date: string, index: number) {
-        const next = prepareSlotClear(plan, lockedDates, { date, index });
+        const next = prepareSlotClear(plan, lockedDates, { date, index }, template);
         if (next) persist(next);
+    }
+
+    function resizeSlots(date: string, deleteIndex?: number) {
+        const next = prepareSlotResize(plan, autoConfigs, date, deleteIndex);
+        return next ? persist(next) : false;
     }
 
     function toggleLock(date: string) {
@@ -125,7 +130,7 @@ export function usePlannerLogic() {
         },
         toggleLock, handleClearPeriod, isConfigOpen, setIsConfigOpen, selectorConfig, setSelectorConfig,
         viewMode, setViewMode, autoConfigs, handleSaveManualMeal, handleGenerate, handleGetSingleAutoMeal,
-        handleExportExcel, handleClearSlot,
+        handleExportExcel, handleClearSlot, resizeSlots,
         currentMeal: selectorConfig ? plan[selectorConfig.date]?.[selectorConfig.index] : null
     };
 }

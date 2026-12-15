@@ -1,3 +1,4 @@
+import type { PlanSlots } from './planSlots';
 import type { Food } from '../../../common/models/food';
 
 export type { Food };
@@ -45,4 +46,4 @@ export interface Meal {
     error?: boolean;
 }
 
-export type Plan = Record<string, (Meal | null)[]>;
+export type Plan = Record<string, PlanSlots>;

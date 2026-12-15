@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareDateLock, prepareManualMeal, prepareSlotClear } from '../src/features/meal-planner/domain/editPlan.ts';
+import { prepareDateLock, prepareManualMeal, prepareSlotClear, prepareSlotResize } from '../src/features/meal-planner/domain/editPlan.ts';
 import { makeMeal } from '../src/features/meal-planner/domain/mealMetrics.ts';
 
 const date = '2026-03-09';
@@ -43,4 +43,18 @@ test('locking preserves occupied extra slots and unlocking changes only configur
     assert.deepEqual(prepareDateLock({}, config, date).plan[date], [null, null, null]);
     assert.deepEqual(plan[date], [meal, null, null, meal, null]);
     assert.deepEqual(config.lockedDates, []);
+});
+
+test('clearing keeps a customized slot while deleting removes it below the template count', () => {
+    const added = prepareSlotResize({}, config, date);
+    assert.deepEqual(added[date], [null, null, null, null]);
+
+    const filled = prepareManualMeal(added, config, { date, index: 3 }, foods, prices);
+    const emptied = prepareSlotClear(filled, [], { date, index: 3 }, config.templates[0]);
+    assert.deepEqual(emptied[date], [null, null, null, null]);
+
+    const deleted = prepareSlotResize(prepareSlotResize(emptied, config, date, 1), config, date, 1);
+    const locked = prepareDateLock(deleted, config, date);
+    assert.deepEqual(locked.plan[date], [null, null]);
+    assert.equal(prepareSlotResize(locked.plan, locked.config, date), undefined);
 });

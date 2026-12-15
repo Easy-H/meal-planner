@@ -7,6 +7,7 @@ import type { CheckedMeal, Position } from './constraint';
 import { dateRange } from './dates';
 import { candidatePools, mealCandidates } from './mealCandidates';
 import { makeMeal, mealMetrics } from './mealMetrics';
+import { customSlotCount, preserveSlotCount } from './planSlots';
 import { matchesFixedMenus, matchesRecipe, mealCount, menuSlots } from './template';
 import type { AutoConfigs, Food, GenerationMode, NutritionRule, Plan } from './types';
 
@@ -23,8 +24,12 @@ export function generatePlan(
     if (!isConditionList(config.conditions)) return { error: '생성 조건의 입력값을 확인해 주세요.' };
     const template = config.templates[config.templateIndex];
     const locked = new Set(config.lockedDates);
+    const countForDate = (date: string) => {
+        const slots = existing[date];
+        return slots?.[customSlotCount] ? slots.length : mealCount(template, date);
+    };
     if (target && (!dates.includes(target.date) || locked.has(target.date) || !Number.isInteger(target.index) ||
-        target.index < 0 || target.index >= mealCount(template, target.date))) {
+        target.index < 0 || target.index >= countForDate(target.date))) {
         return { error: `${target.date}의 선택한 끼니는 추천할 수 없습니다.` };
     }
 
@@ -39,13 +44,13 @@ export function generatePlan(
     for (const date of dateRange(allDates[0], allDates[allDates.length - 1])) {
         const inRange = date >= config.startDate && date <= dates[dates.length - 1];
         const old = existing[date] ?? [];
-        const count = mealCount(template, date);
+        const count = countForDate(date);
         const isLocked = locked.has(date);
         const keep = target !== undefined || mode === 'fill' || isLocked;
         if (inRange) {
             if (isLocked && old.length !== count) return { error: `${date}의 날짜 잠금과 템플릿 끼니 수가 충돌합니다.` };
             if (keep && old.slice(count).some(Boolean)) return { error: `${date}에 템플릿 범위를 벗어난 기존 끼니가 있습니다.` };
-            result[date] = Array.from({ length: count }, (_, index) => keep ? old[index] ?? null : null);
+            result[date] = preserveSlotCount(old, Array.from({ length: count }, (_, index) => keep ? old[index] ?? null : null));
         }
 
         const length = inRange || count === 0 ? count : Math.max(count, old.length);
@@ -79,7 +84,7 @@ export function generatePlan(
         if (!items.length) continue;
         fixed.set(position.order, checkMeal(position, makeMeal(items, prices), prices, rules));
     }
-    const nutritionDates = target ? [target.date] : dates.filter(date => mealCount(template, date) > 0);
+    const nutritionDates = target ? [target.date] : dates.filter(date => countForDate(date) > 0);
     const evaluator = makeConditionEvaluator(config.conditions, scheduled, nutritionDates, preserved, fixed, neighbors, target?.excluded ?? [], target);
     const baseline = evaluator.evaluate([]);
     if (baseline.violations.length) return { error: baseline.violations.join(' ') };

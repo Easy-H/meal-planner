@@ -58,7 +58,7 @@ function PlannerPage() {
             <div className="page-content planner-calendar">
                 <CalendarView startDate={startDate} endDate={endDate} viewMode={planner.viewMode} plan={planner.plan}
                     template={planner.template} lockedDates={planner.lockedDates} nutritionTargets={getNutritionTargets(planner.autoConfigs.conditions)} onToggleLock={planner.toggleLock}
-                    onClearSlot={planner.handleClearSlot}
+                    onClearSlot={planner.handleClearSlot} onResizeSlots={planner.resizeSlots}
                     onOpenSelector={(date, index) => { planner.clearFeedback(); planner.setSelectorConfig({ date, index }); }} />
             </div>
 

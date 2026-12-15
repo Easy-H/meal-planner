@@ -1,7 +1,8 @@
 import type { IngredientPrices } from '../../../common/models/ingredient';
 import { makeMeal } from './mealMetrics';
-import { mealCount } from './template';
-import type { AutoConfigs, Food, Plan } from './types';
+import { maxSlots, mealCount } from './template';
+import { customSlotCount, editableSlotCount, preserveSlotCount, withCustomSlotCount } from './planSlots';
+import type { AutoConfigs, Food, Plan, Template } from './types';
 
 type Slot = { date: string; index: number };
 
@@ -9,18 +10,28 @@ export function prepareManualMeal(plan: Plan, config: AutoConfigs, { date, index
     if (!items.length || config.lockedDates.includes(date)) return;
 
     const template = config.templates[config.templateIndex];
-    const length = Math.max(mealCount(template, date), plan[date]?.length ?? 0);
+    const old = plan[date];
+    const length = old?.[customSlotCount] ? old.length : Math.max(mealCount(template, date), old?.length ?? 0);
+    if (!Number.isInteger(index) || index < 0 || (old?.[customSlotCount] && index >= length)) return;
     const meals = Array.from({ length }, (_, slot) => plan[date]?.[slot] ?? null);
     meals[index] = makeMeal(items, prices);
-    return { ...plan, [date]: meals };
+    return { ...plan, [date]: preserveSlotCount(plan[date], meals) };
 }
 
-export function prepareSlotClear(plan: Plan, lockedDates: string[], { date, index }: Slot) {
-    if (lockedDates.includes(date) || !plan[date]) return;
+export function prepareSlotClear(plan: Plan, lockedDates: string[], { date, index }: Slot, template?: Template) {
+    if (lockedDates.includes(date) || !plan[date]?.[index]) return;
 
-    const meals = [...plan[date]];
+    const old = plan[date];
+    const meals = [...old];
     meals[index] = null;
-    return { ...plan, [date]: meals };
+    const next = preserveSlotCount(old, meals);
+    const count = template ? editableSlotCount(old, template, date) : undefined;
+    return {
+        ...plan,
+        [date]: template && count !== undefined && count > editableSlotCount(next, template, date)
+            ? withCustomSlotCount(meals.slice(0, count))
+            : next
+    };
 }
 
 export function prepareDateLock(plan: Plan, config: AutoConfigs, date: string): { plan?: Plan; config: AutoConfigs } {
@@ -29,11 +40,24 @@ export function prepareDateLock(plan: Plan, config: AutoConfigs, date: string): 
     }
 
     const template = config.templates[config.templateIndex];
-    const lastFilled = (plan[date]?.findLastIndex(Boolean) ?? -1) + 1;
-    const length = Math.max(mealCount(template, date), lastFilled);
+    const length = editableSlotCount(plan[date], template, date);
     const meals = Array.from({ length }, (_, index) => plan[date]?.[index] ?? null);
     return {
-        plan: { ...plan, [date]: meals },
+        plan: { ...plan, [date]: preserveSlotCount(plan[date], meals) },
         config: { ...config, lockedDates: [...config.lockedDates, date] }
     };
+}
+
+export function prepareSlotResize(plan: Plan, config: AutoConfigs, date: string, deleteIndex?: number) {
+    if (config.lockedDates.includes(date)) return;
+
+    const template = config.templates[config.templateIndex];
+    const length = editableSlotCount(plan[date], template, date);
+    if (deleteIndex === undefined ? length >= maxSlots :
+        !Number.isInteger(deleteIndex) || deleteIndex < 0 || deleteIndex >= length) return;
+
+    const meals = Array.from({ length }, (_, index) => plan[date]?.[index] ?? null);
+    if (deleteIndex === undefined) meals.push(null);
+    else meals.splice(deleteIndex, 1);
+    return { ...plan, [date]: withCustomSlotCount(meals) };
 }
