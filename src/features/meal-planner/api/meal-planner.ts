@@ -79,7 +79,7 @@ export function generatePlan(
         fixed.set(position.order, checkMeal(position, makeMeal(items, prices), prices, rules));
     }
     const nutritionDates = target ? [target.date] : dates.filter(date => mealCount(template, date) > 0);
-    const evaluator = makeConditionEvaluator(config.conditions, scheduled, nutritionDates, preserved, fixed, neighbors, target?.excluded ?? []);
+    const evaluator = makeConditionEvaluator(config.conditions, scheduled, nutritionDates, preserved, fixed, neighbors, target?.excluded ?? [], target);
     const baseline = evaluator.evaluate([]);
     if (baseline.violations.length) return { error: baseline.violations.join(' ') };
     if (!scheduled.length) return { plan: result, warning: baseline.warning };

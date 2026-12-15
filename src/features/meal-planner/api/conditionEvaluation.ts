@@ -1,7 +1,7 @@
 import { conditionLabels, conditionPriorities, nutrientLabels, nutritionRule } from './conditions';
 import { positionLabel } from './constraint';
 import type { CheckedMeal, Position } from './constraint';
-import type { Food, GenerationCondition } from './types';
+import type { BudgetRule, Food, GenerationCondition } from './types';
 
 type SpacingCondition = Extract<GenerationCondition, { type: 'spacing' }>;
 
@@ -30,9 +30,34 @@ function budgetWarning(meals: CheckedMeal[]) {
     return missing.length ? `가격을 확인할 수 없는 재료: ${missing.join(', ')}` : '';
 }
 
+function evaluateBudget(condition: BudgetRule, meals: CheckedMeal[], target?: Pick<Position, 'date' | 'index'>) {
+    const scopedMeals = !target || condition.type === 'budget' ? meals : meals.filter(meal =>
+        meal.date === target.date && (condition.type === 'dailyBudget' || meal.index === target.index));
+    const warning = budgetWarning(scopedMeals);
+    if (warning) return { amount: Infinity, reason: warning, warning };
+
+    const totals = new Map<string, number>();
+    for (const meal of scopedMeals) {
+        const scope = condition.type === 'budget' ? '' :
+            condition.type === 'dailyBudget' ? meal.date : positionLabel(meal);
+        totals.set(scope, (totals.get(scope) ?? 0) + meal.cost);
+    }
+    let amount = 0;
+    let reason = '';
+    for (const [scope, cost] of totals) {
+        const excess = cost - condition.amount;
+        if (Number.isFinite(cost) && excess <= Number.EPSILON * Math.max(1, cost, condition.amount) * 8) continue;
+        amount += Number.isFinite(cost) ? excess : Infinity;
+        reason ||= scope ? `${scope}${condition.type === 'dailyBudget' ? '의 하루' : '의'} 예산을 초과합니다.`
+            : '기간 예산을 초과합니다.';
+    }
+    return { amount, reason, warning };
+}
+
 export function makeConditionEvaluator(
     conditions: GenerationCondition[], scheduled: Position[], nutritionDates: string[],
-    preserved: CheckedMeal[], fixed: Map<number, CheckedMeal>, neighbors: CheckedMeal[], excluded: Food[]
+    preserved: CheckedMeal[], fixed: Map<number, CheckedMeal>, neighbors: CheckedMeal[], excluded: Food[],
+    target?: Pick<Position, 'date' | 'index'>
 ) {
     const ordered = conditions.toSorted((a, b) =>
         conditionPriorities.indexOf(a.priority) - conditionPriorities.indexOf(b.priority));
@@ -56,13 +81,13 @@ export function makeConditionEvaluator(
                 let amount = 0;
                 let reason: string = conditionLabels[condition.type] + ' 조건을 충족하지 못했습니다.';
                 switch (condition.type) {
-                    case 'budget': {
-                        warning = budgetWarning(meals);
-                        const cost = meals.reduce((sum, meal) => sum + meal.cost, 0);
-                        const excess = cost - condition.amount;
-                        amount = warning || !Number.isFinite(cost) ? Infinity
-                            : excess > Number.EPSILON * Math.max(1, cost, condition.amount) * 8 ? excess : 0;
-                        reason = warning || '기간 예산을 초과합니다.';
+                    case 'budget':
+                    case 'dailyBudget':
+                    case 'mealBudget': {
+                        const result = evaluateBudget(condition, meals, target);
+                        amount = result.amount;
+                        reason = result.reason;
+                        warning ||= result.warning;
                         break;
                     }
                     case 'protein':

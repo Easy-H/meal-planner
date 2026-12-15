@@ -105,8 +105,8 @@ function ConditionFields({ condition, listId, categories, onChange }: {
         <>
             {condition.type !== 'repetition' && (
                 <div className={condition.type === 'spacing' ? 'planner-condition-inputs planner-spacing-inputs' : 'planner-condition-inputs'}>
-                    {condition.type === 'budget' && (
-                        <input className="planner-budget-amount" aria-label={conditionLabels.budget}
+                    {'amount' in condition && (
+                        <input className="planner-budget-amount" aria-label={conditionLabels[condition.type]}
                             type="number" required min={0} step="any" {...invalid}
                             value={Number.isNaN(condition.amount) ? '' : condition.amount}
                             onChange={event => onChange({ ...condition, amount: event.target.valueAsNumber })} />

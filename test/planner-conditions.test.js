@@ -140,3 +140,35 @@ test('applies daily carb goals and fat limits to generation and single-slot reco
     assert.equal(isConditionList([limit]), true);
     assert.equal(isConditionList([{ ...limit, nutrient: 'invalid' }]), false);
 });
+
+test('applies meal and daily budget limits at their respective scopes', () => {
+    const dayCap = { ...budget(100), id: 'daily', type: 'dailyBudget' };
+    const mealCap = { ...budget(100), id: 'meal', type: 'mealBudget' };
+    const previous = { [saturday]: [beefMeal, null] };
+    const result = generate({ conditions: [mealCap, dayCap] }, previous, [beef, unknown, bean]);
+    assert.equal(result.plan[saturday][1].items[0].id, bean.id);
+    for (const date of [saturday, monday]) {
+        assert.ok(result.plan[date].reduce((sum, meal) => sum + meal.totalCost, 0) <= 100);
+    }
+    assert.match(generate({ conditions: [{ ...mealCap, amount: 99 }] }, previous).error, /1번째 끼니의 예산/);
+    assert.match(generate({ conditions: [dayCap] }, { [saturday]: [beefMeal, beefMeal] }).error, /하루 예산/);
+    assert.match(generate({ endDate: saturday, conditions: [mealCap] }, {}, [unknown]).error, /가격/);
+    const preferred = generate({ endDate: saturday, conditions: [{ ...dayCap, amount: 0, priority: 'high' }] }, previous);
+    assert.equal(preferred.plan[saturday][1].items[0].id, bean.id);
+    assert.equal(isConditionList([dayCap, mealCap]), true);
+    assert.deepEqual(redundantConditionIds([dayCap, mealCap]), new Set());
+});
+
+test('checks the recommended meal and its date against the new budget limits', () => {
+    const previous = { [saturday]: [beefMeal, beefMeal], [monday]: [beefMeal, null] };
+    const target = { date: monday, index: 1 };
+    const mealCap = { ...budget(100), id: 'meal', type: 'mealBudget' };
+    const dayCap = { ...budget(100), id: 'daily', type: 'dailyBudget' };
+    const result = generate({ conditions: [mealCap, dayCap] }, previous, [beef, bean], 'fill', target);
+    assert.equal(result.plan[monday][1].items[0].id, bean.id);
+    assert.deepEqual(result.plan[saturday], previous[saturday]);
+    assert.match(generate({ conditions: [dayCap] }, previous, [beef], 'fill', target).error, /하루 예산/);
+    assert.match(generate({ conditions: [{ ...mealCap, amount: 99 }] }, previous, [beef], 'fill', target).error,
+        /2번째 끼니의 예산/);
+    assert.match(generate({ conditions: [dayCap, budget(200)] }, previous, [bean], 'fill', target).error, /기간 예산/);
+});

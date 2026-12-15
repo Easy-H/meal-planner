@@ -21,6 +21,8 @@ export function nutritionRule(condition: GenerationCondition): (NutritionRule & 
 
 export const conditionLabels = {
     budget: '기간 총예산 상한 (원)',
+    dailyBudget: '하루 예산 상한 (원)',
+    mealBudget: '끼니당 예산 상한 (원)',
     protein: '하루 영양 목표 (g)',
     nutritionGoal: '하루 영양 목표 (g)',
     nutritionLimit: '하루 영양 상한 (g)',
@@ -35,6 +37,8 @@ export const conditionPriorities = Object.keys(priorityLabels) as ConditionPrior
 export function newCondition(type: GenerationCondition['type'], id: string): GenerationCondition {
     switch (type) {
         case 'budget': return { id, type, priority: 'required', amount: 100000 };
+        case 'dailyBudget': return { id, type, priority: 'required', amount: 30000 };
+        case 'mealBudget': return { id, type, priority: 'required', amount: 10000 };
         case 'protein': return { id, type, priority: 'normal', grams: 30 };
         case 'nutritionGoal': return { id, type, nutrient: 'protein', priority: 'normal', grams: 30 };
         case 'nutritionLimit': return { id, type, nutrient: 'protein', priority: 'required', grams: 30 };
@@ -46,6 +50,8 @@ export function newCondition(type: GenerationCondition['type'], id: string): Gen
 export function conditionError(condition: GenerationCondition) {
     switch (condition.type) {
         case 'budget':
+        case 'dailyBudget':
+        case 'mealBudget':
             return nonnegative(condition.amount) ? '' : '0원 이상의 상한액을 입력해 주세요.';
         case 'nutritionLimit':
             if (!Object.hasOwn(nutrientLabels, condition.nutrient)) return '영양소를 선택해 주세요.';
@@ -92,7 +98,9 @@ function comparePriority(a: GenerationCondition, b: GenerationCondition) {
 
 function coversCondition(other: GenerationCondition, condition: GenerationCondition) {
     switch (condition.type) {
-        case 'budget': return other.type === 'budget' && other.amount <= condition.amount;
+        case 'budget':
+        case 'dailyBudget':
+        case 'mealBudget': return other.type === condition.type && other.amount <= condition.amount;
         case 'protein':
         case 'nutritionGoal':
         case 'nutritionLimit': {

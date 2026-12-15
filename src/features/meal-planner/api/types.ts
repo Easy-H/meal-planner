@@ -14,8 +14,9 @@ export type ConditionPriority = 'required' | 'high' | 'normal' | 'low';
 export type Nutrition = { carbs: number; protein: number; fat: number };
 export type Nutrient = keyof Nutrition;
 export type NutritionRule = { type: 'nutritionGoal' | 'nutritionLimit'; nutrient: Nutrient; grams: number };
+export type BudgetRule = { type: 'budget' | 'dailyBudget' | 'mealBudget'; amount: number };
 export type GenerationCondition = { id: string; priority: ConditionPriority } & (
-    { type: 'budget'; amount: number } |
+    BudgetRule |
     { type: 'protein'; grams: number } |
     NutritionRule |
     { type: 'repetition' } |
