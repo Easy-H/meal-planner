@@ -39,7 +39,7 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
 
         const animation = displayRef.current?.animate(
             [{ opacity: 0.65 }, { opacity: 1 }],
-            { duration: 150, easing: 'ease-out' },
+            { duration: 300, easing: 'ease-out' },
         );
         return () => animation?.cancel();
     }, [viewMode]);
