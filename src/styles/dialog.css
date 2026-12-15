@@ -17,11 +17,6 @@
     flex-direction: column;
 }
 
-.modal-content:focus,
-.modal-content > .dialog-body:focus {
-    outline: none;
-}
-
 @media (min-width: 768px) {
     .modal-content { --dialog-padding: var(--space-5); }
 }

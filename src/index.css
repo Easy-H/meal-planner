@@ -10,7 +10,6 @@
     --color-primary-active: #1d4031;
     --color-on-primary: #fff;
     --color-selected: #e4efe7;
-    --color-focus: #2459a6;
     --color-warning: #7a4500;
     --color-warning-surface: #fff0d6;
     --color-danger: #a52a32;
@@ -70,9 +69,9 @@ a {
     color: var(--color-primary);
 }
 
-:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
+:focus,
+.react-datepicker :is(.react-datepicker__month-select, .react-datepicker__year-select, .react-datepicker__month-year-select):focus-visible {
+    outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

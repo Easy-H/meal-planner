@@ -33,8 +33,6 @@ button {
     cursor: pointer;
 }
 
-button:focus { outline: none; }
-
 button > svg {
     flex: none;
     width: 20px;
