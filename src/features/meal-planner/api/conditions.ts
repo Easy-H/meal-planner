@@ -1,5 +1,5 @@
 import { isRecord, nonnegative } from '../../../common/api/localData';
-import type { ConditionPriority, GenerationCondition } from './types';
+import type { ConditionPriority, GenerationCondition, Nutrient, NutritionRule } from './types';
 
 export const priorityLabels = {
     required: '필수',
@@ -8,20 +8,36 @@ export const priorityLabels = {
     low: '낮음'
 } satisfies Record<ConditionPriority, string>;
 
+export const nutrientLabels = {
+    protein: '단백질',
+    carbs: '탄수화물',
+    fat: '지방'
+} satisfies Record<Nutrient, string>;
+
+export function nutritionRule(condition: GenerationCondition): (NutritionRule & Pick<GenerationCondition, 'priority'>) | undefined {
+    if (condition.type === 'protein') return { ...condition, type: 'nutritionGoal', nutrient: 'protein' };
+    if (condition.type === 'nutritionGoal' || condition.type === 'nutritionLimit') return condition;
+}
+
 export const conditionLabels = {
-    budget: '기간 총예산',
-    protein: '하루 단백질 목표',
+    budget: '기간 총예산 상한 (원)',
+    protein: '하루 영양 목표 (g)',
+    nutritionGoal: '하루 영양 목표 (g)',
+    nutritionLimit: '하루 영양 상한 (g)',
     repetition: '메뉴 중복 줄이기',
-    spacing: '재료 간격'
+    spacing: '재료 간격 (끼니)'
 } satisfies Record<GenerationCondition['type'], string>;
 
-export const conditionTypes = Object.keys(conditionLabels) as GenerationCondition['type'][];
+export const conditionTypes = (Object.keys(conditionLabels) as GenerationCondition['type'][])
+    .filter(type => type !== 'protein');
 export const conditionPriorities = Object.keys(priorityLabels) as ConditionPriority[];
 
 export function newCondition(type: GenerationCondition['type'], id: string): GenerationCondition {
     switch (type) {
         case 'budget': return { id, type, priority: 'required', amount: 100000 };
         case 'protein': return { id, type, priority: 'normal', grams: 30 };
+        case 'nutritionGoal': return { id, type, nutrient: 'protein', priority: 'normal', grams: 30 };
+        case 'nutritionLimit': return { id, type, nutrient: 'protein', priority: 'required', grams: 30 };
         case 'repetition': return { id, type, priority: 'normal' };
         case 'spacing': return { id, type, priority: 'required', ingredient: '', category: '메인반찬', interval: 1 };
     }
@@ -31,6 +47,12 @@ export function conditionError(condition: GenerationCondition) {
     switch (condition.type) {
         case 'budget':
             return nonnegative(condition.amount) ? '' : '0원 이상의 상한액을 입력해 주세요.';
+        case 'nutritionLimit':
+            if (!Object.hasOwn(nutrientLabels, condition.nutrient)) return '영양소를 선택해 주세요.';
+            return nonnegative(condition.grams) ? '' : '0g 이상의 상한을 입력해 주세요.';
+        case 'nutritionGoal':
+            if (!Object.hasOwn(nutrientLabels, condition.nutrient)) return '영양소를 선택해 주세요.';
+            return nonnegative(condition.grams) && condition.grams > 0 ? '' : '0g보다 큰 목표를 입력해 주세요.';
         case 'protein':
             return nonnegative(condition.grams) && condition.grams > 0 ? '' : '0g보다 큰 목표를 입력해 주세요.';
         case 'spacing':
@@ -71,7 +93,14 @@ function comparePriority(a: GenerationCondition, b: GenerationCondition) {
 function coversCondition(other: GenerationCondition, condition: GenerationCondition) {
     switch (condition.type) {
         case 'budget': return other.type === 'budget' && other.amount <= condition.amount;
-        case 'protein': return other.type === 'protein' && other.grams >= condition.grams;
+        case 'protein':
+        case 'nutritionGoal':
+        case 'nutritionLimit': {
+            const rule = nutritionRule(condition)!;
+            const candidate = nutritionRule(other);
+            return candidate?.type === rule.type && candidate.nutrient === rule.nutrient &&
+                (rule.type === 'nutritionGoal' ? candidate.grams >= rule.grams : candidate.grams <= rule.grams);
+        }
         case 'repetition': return other.type === 'repetition';
         case 'spacing':
             if (other.type !== 'spacing' || other.ingredient.trim() !== condition.ingredient.trim()) return false;
@@ -82,8 +111,16 @@ function coversCondition(other: GenerationCondition, condition: GenerationCondit
     }
 }
 
-export function getProteinTarget(conditions: GenerationCondition[]) {
-    const goals = conditions.filter(condition => condition.type === 'protein').toSorted(comparePriority);
-    const required = goals.filter(condition => condition.priority === 'required');
-    return required.length ? Math.max(...required.map(condition => condition.grams)) : goals[0]?.grams ?? 0;
+export function getNutritionTargets(conditions: GenerationCondition[]) {
+    const targets = new Map<string, NutritionRule & Pick<GenerationCondition, 'priority'>>();
+    for (const condition of conditions.toSorted(comparePriority)) {
+        const rule = nutritionRule(condition);
+        if (!rule) continue;
+        const key = `${rule.nutrient}:${rule.type}`;
+        const previous = targets.get(key);
+        if (!previous || (rule.priority === 'required' && (
+            rule.type === 'nutritionGoal' ? rule.grams > previous.grams : rule.grams < previous.grams
+        ))) targets.set(key, rule);
+    }
+    return [...targets.values()];
 }

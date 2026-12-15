@@ -11,9 +11,13 @@ export type Template = {
 };
 export type IngredientRule = { ingredient: string; category: string; interval: number };
 export type ConditionPriority = 'required' | 'high' | 'normal' | 'low';
+export type Nutrition = { carbs: number; protein: number; fat: number };
+export type Nutrient = keyof Nutrition;
+export type NutritionRule = { type: 'nutritionGoal' | 'nutritionLimit'; nutrient: Nutrient; grams: number };
 export type GenerationCondition = { id: string; priority: ConditionPriority } & (
     { type: 'budget'; amount: number } |
     { type: 'protein'; grams: number } |
+    NutritionRule |
     { type: 'repetition' } |
     ({ type: 'spacing' } & IngredientRule)
 );
@@ -35,7 +39,7 @@ export interface Meal {
     items: Food[];
     name: string;
     allIngredients: Set<string>;
-    nutrition: { carbs: number; protein: number; fat: number };
+    nutrition: Nutrition;
     totalCost?: number;
     error?: boolean;
 }

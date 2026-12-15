@@ -1,4 +1,4 @@
-import { conditionLabels, conditionPriorities } from './conditions';
+import { conditionLabels, conditionPriorities, nutrientLabels, nutritionRule } from './conditions';
 import { positionLabel } from './constraint';
 import type { CheckedMeal, Position } from './constraint';
 import type { Food, GenerationCondition } from './types';
@@ -31,7 +31,7 @@ function budgetWarning(meals: CheckedMeal[]) {
 }
 
 export function makeConditionEvaluator(
-    conditions: GenerationCondition[], scheduled: Position[], proteinDates: string[],
+    conditions: GenerationCondition[], scheduled: Position[], nutritionDates: string[],
     preserved: CheckedMeal[], fixed: Map<number, CheckedMeal>, neighbors: CheckedMeal[], excluded: Food[]
 ) {
     const ordered = conditions.toSorted((a, b) =>
@@ -65,18 +65,26 @@ export function makeConditionEvaluator(
                         reason = warning || '기간 예산을 초과합니다.';
                         break;
                     }
-                    case 'protein': {
-                        const protein = new Map<string, number>();
+                    case 'protein':
+                    case 'nutritionGoal':
+                    case 'nutritionLimit': {
+                        const rule = nutritionRule(condition)!;
+                        const isLimit = rule.type === 'nutritionLimit';
+                        const dailyTotals = new Map<string, number>();
                         for (const { date, meal } of meals) {
-                            protein.set(date, (protein.get(date) ?? 0) + meal.nutrition.protein);
+                            dailyTotals.set(date, (dailyTotals.get(date) ?? 0) + meal.nutrition[rule.nutrient]);
                         }
-                        for (const date of proteinDates) {
-                            if ((lastSlot.get(date) ?? -1) >= chosen.length) continue;
-                            const total = protein.get(date) ?? 0;
-                            const deficit = condition.grams - total;
-                            if (deficit > Number.EPSILON * Math.max(1, condition.grams, total) * 8) {
-                                amount += deficit;
-                                if (amount === deficit) reason = `${date}의 하루 단백질 목표를 충족하지 못했습니다.`;
+                        for (const date of nutritionDates) {
+                            if (!isLimit && (lastSlot.get(date) ?? -1) >= chosen.length) continue;
+                            const total = dailyTotals.get(date) ?? 0;
+                            const difference = isLimit ? total - rule.grams : rule.grams - total;
+                            if (difference > Number.EPSILON * Math.max(1, rule.grams, total) * 8) {
+                                if (amount === 0) {
+                                    const nutrient = nutrientLabels[rule.nutrient];
+                                    reason = isLimit ? `${date}의 하루 ${nutrient} 상한을 초과합니다.`
+                                        : `${date}의 하루 ${nutrient} 목표를 충족하지 못했습니다.`;
+                                }
+                                amount += difference;
                             }
                         }
                         break;

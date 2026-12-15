@@ -1,13 +1,13 @@
 import type { IngredientPrices } from '../../inventory/api/types';
 import { checkMeal, positionLabel } from './constraint';
-import { isConditionList } from './conditions';
+import { isConditionList, nutritionRule } from './conditions';
 import { makeConditionEvaluator } from './conditionEvaluation';
 import type { CheckedMeal, Position } from './constraint';
 import { dateRange } from './dates';
 import { candidatePools, compareScores, mealCandidates } from './mealCandidates';
 import { makeMeal, mealMetrics } from './mealMetrics';
 import { matchesFixedMenus, matchesRecipe, mealCount, menuSlots } from './template';
-import type { AutoConfigs, Food, GenerationMode, Plan } from './types';
+import type { AutoConfigs, Food, GenerationMode, NutritionRule, Plan } from './types';
 
 const searchLimit = 25000;
 type Target = { date: string; index: number; excluded?: Food[] };
@@ -78,15 +78,18 @@ export function generatePlan(
         if (!items.length) continue;
         fixed.set(position.order, checkMeal(position, makeMeal(items, prices), prices, rules));
     }
-    const proteinDates = target ? [target.date] : dates.filter(date => mealCount(template, date) > 0);
-    const evaluator = makeConditionEvaluator(config.conditions, scheduled, proteinDates, preserved, fixed, neighbors, target?.excluded ?? []);
+    const nutritionDates = target ? [target.date] : dates.filter(date => mealCount(template, date) > 0);
+    const evaluator = makeConditionEvaluator(config.conditions, scheduled, nutritionDates, preserved, fixed, neighbors, target?.excluded ?? []);
     const baseline = evaluator.evaluate([]);
     if (baseline.violations.length) return { error: baseline.violations.join(' ') };
     if (!scheduled.length) return { plan: result, warning: baseline.warning };
 
     const chosen: CheckedMeal[] = [];
-    const heuristics = evaluator.ordered.filter(condition => condition.type === 'protein' || condition.type === 'repetition');
-    const proteinByFood = new Map(foods.map(food => [food, mealMetrics([food], prices).nutrition.protein]));
+    const heuristics = evaluator.ordered.flatMap<NutritionRule | { type: 'repetition' }>(condition =>
+        condition.type === 'repetition' ? condition : nutritionRule(condition) ?? []);
+    const usesRepetition = heuristics.some(condition => condition.type === 'repetition');
+    const nutritionByFood = heuristics.some(condition => condition.type !== 'repetition')
+        ? new Map(foods.map(food => [food, mealMetrics([food], prices).nutrition])) : undefined;
     let best: CheckedMeal[] | undefined;
     let bestScore: number[] | undefined;
     let bestWarning = '';
@@ -102,14 +105,17 @@ export function generatePlan(
         if (!iterators[depth]) {
             const slots = menuSlots(template, position.index);
             const usage = new Map<string, number>();
-            if (heuristics.some(condition => condition.type === 'repetition')) {
+            if (usesRepetition) {
                 for (const entry of [...preserved, ...chosen]) {
                     for (const item of entry.meal.items) usage.set(item.name, (usage.get(item.name) ?? 0) + 1);
                 }
             }
             const pools = candidatePools(slots, foods, food => [
-                ...heuristics.map(condition => condition.type === 'protein'
-                    ? -(proteinByFood.get(food) ?? 0) : (usage.get(food.name) ?? 0)),
+                ...heuristics.map(condition => {
+                    if (condition.type === 'repetition') return usage.get(food.name) ?? 0;
+                    const grams = nutritionByFood?.get(food)?.[condition.nutrient] ?? 0;
+                    return condition.type === 'nutritionGoal' ? -grams : grams;
+                }),
                 target?.excluded?.some(item => item.name === food.name) ? 1 : 0
             ]);
             const empty = pools.findIndex(pool => !pool.length);

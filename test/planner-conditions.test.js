@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { generatePlan } from '../src/features/meal-planner/api/meal-planner.ts';
-import { getProteinTarget, isConditionList, redundantConditionIds } from '../src/features/meal-planner/api/conditions.ts';
+import { getNutritionTargets, isConditionList, redundantConditionIds } from '../src/features/meal-planner/api/conditions.ts';
 import { makeMeal } from '../src/features/meal-planner/api/mealMetrics.ts';
 import { dailyNutrition } from '../src/features/meal-planner/api/mealMetrics.ts';
 
@@ -112,5 +112,31 @@ test('warns on overlapping conditions only when another condition already covers
     assert.equal(isConditionList(conditions), true);
     assert.equal(isConditionList([...conditions, budget(120)]), false);
     assert.deepEqual(redundantConditionIds(conditions), new Set(['budget', 'minimum', 'repeated-repetition', 'spacing']));
-    assert.equal(getProteinTarget(conditions), 30);
+    assert.equal(getNutritionTargets(conditions)[0].grams, 30);
+});
+
+
+test('applies daily carb goals and fat limits to generation and single-slot recommendations', () => {
+    const rice = { ...bean, name: '밥', ingredients: { 쌀: 100 } };
+    const knownPrices = { ...prices, 쌀: { purchasePrice: 100, purchaseWeight: 100, carbs: 30, protein: 0, fat: 0 } };
+    const conditions = [
+        { id: 'carbs', type: 'nutritionGoal', nutrient: 'carbs', grams: 30, priority: 'required' },
+        { id: 'fat', type: 'nutritionLimit', nutrient: 'fat', grams: 2, priority: 'required' }
+    ];
+    const settings = { ...config, conditions };
+    const previous = { [saturday]: [beefMeal, null] };
+    const result = generatePlan(settings, previous, [beef, rice], knownPrices);
+    for (const date of [saturday, monday]) {
+        const nutrition = dailyNutrition(result.plan[date]);
+        assert.ok(nutrition.carbs >= 30);
+        assert.ok(nutrition.fat <= 2);
+    }
+    const recommended = generatePlan(settings, previous, [beef, rice], knownPrices, 'fill', { date: saturday, index: 1 });
+    assert.equal(recommended.plan[saturday][1].items[0].name, '밥');
+    const limit = { ...conditions[1], grams: 0 };
+    assert.match(generatePlan({ ...settings, conditions: [limit] }, previous, [beef, rice], knownPrices).error, /지방 상한/);
+    const preferred = generatePlan({ ...settings, conditions: [{ ...limit, priority: 'high' }] }, previous, [beef, rice], knownPrices);
+    assert.equal(preferred.plan[saturday][1].items[0].name, '밥');
+    assert.equal(isConditionList([limit]), true);
+    assert.equal(isConditionList([{ ...limit, nutrient: 'invalid' }]), false);
 });

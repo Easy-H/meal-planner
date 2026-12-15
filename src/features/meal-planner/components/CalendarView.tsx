@@ -2,7 +2,8 @@ import { Lock, LockOpen } from 'lucide-react';
 import IconButton from '../../../common/components/IconButton';
 import MealSlot from './MealSlot';
 import NutrientChart from './NutrientChart';
-import type { Plan, Template } from '../api/types';
+import { NutritionTargets } from './NutritionTargets';
+import type { NutritionRule, Plan, Template } from '../api/types';
 import { dateRange, localDate } from '../api/dates';
 import { dailyNutrition } from '../api/mealMetrics';
 import { mealCount } from '../api/template';
@@ -14,7 +15,7 @@ interface CalendarViewProps {
     plan: Plan;
     template: Template;
     lockedDates: string[];
-    proteinTarget: number;
+    nutritionTargets: NutritionRule[];
     onToggleLock: (date: string) => void;
     onClearSlot: (date: string, index: number) => void;
     onOpenSelector: (date: string, index: number) => void;
@@ -23,7 +24,7 @@ interface CalendarViewProps {
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 const fullDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' });
 
-function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDates, proteinTarget, onToggleLock, onClearSlot, onOpenSelector }: CalendarViewProps) {
+function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDates, nutritionTargets, onToggleLock, onClearSlot, onOpenSelector }: CalendarViewProps) {
     const calendar = viewMode === 'calendar';
     const dates = dateRange(startDate, endDate).map(date => {
         const day = localDate(date);
@@ -59,11 +60,7 @@ function CalendarView({ startDate, viewMode, endDate, plan, template, lockedDate
                             onRemove={locked ? undefined : () => onClearSlot(date, index)} />
                     ))}
                 </div>
-                {proteinTarget > 0 && meals.length > 0 && (
-                    <p className="planner-protein-result">
-                        단백질 예상 {nutrition.protein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 목표 {proteinTarget.toLocaleString('ko-KR')}g
-                    </p>
-                )}
+                {meals.length > 0 && <NutritionTargets targets={nutritionTargets} nutrition={nutrition} />}
                 {nutrition.carbs + nutrition.protein + nutrition.fat > 0 && <NutrientChart nutrition={nutrition} />}
             </>
         );

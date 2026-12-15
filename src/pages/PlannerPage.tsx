@@ -1,4 +1,4 @@
-import { getProteinTarget } from '../features/meal-planner/api/conditions';
+import { getNutritionTargets } from '../features/meal-planner/api/conditions';
 import { Download, Settings2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
@@ -57,7 +57,7 @@ function PlannerPage() {
 
             <div className="page-content planner-calendar">
                 <CalendarView startDate={startDate} endDate={endDate} viewMode={planner.viewMode} plan={planner.plan}
-                    template={planner.template} lockedDates={planner.lockedDates} proteinTarget={getProteinTarget(planner.autoConfigs.conditions)} onToggleLock={planner.toggleLock}
+                    template={planner.template} lockedDates={planner.lockedDates} nutritionTargets={getNutritionTargets(planner.autoConfigs.conditions)} onToggleLock={planner.toggleLock}
                     onClearSlot={planner.handleClearSlot}
                     onOpenSelector={(date, index) => { planner.clearFeedback(); planner.setSelectorConfig({ date, index }); }} />
             </div>

@@ -1,4 +1,4 @@
-import { getProteinTarget } from '../features/meal-planner/api/conditions';
+import { getNutritionTargets } from '../features/meal-planner/api/conditions';
 import { useState, useMemo } from 'react';
 import PeriodPicker from '../features/meal-planner/components/PeriodPicker';
 import IngredientFormModal from '../features/inventory/components/IngredientFormModal';
@@ -6,6 +6,7 @@ import type { Ingredient } from '../features/inventory/api/types';
 import { DataTable, type Column } from '../common/components/DataTable';
 import { priceSaveError, priceService, withIngredient } from '../features/inventory/api/priceService';
 import NutrientChart from '../features/meal-planner/components/NutrientChart';
+import { NutritionTargets } from '../features/meal-planner/components/NutritionTargets';
 import { readConfig, readPlan } from '../features/meal-planner/api/plannerStorage';
 import { analyzePlan } from '../features/meal-planner/api/planAnalysis';
 
@@ -25,7 +26,7 @@ function AnalysisPage() {
     const [plan] = useState(() => readPlan(prices));
     const [savedConfig] = useState(readConfig);
     const [{ startDate, endDate }, setPeriod] = useState({ startDate: savedConfig.startDate, endDate: savedConfig.endDate });
-    const proteinTarget = getProteinTarget(savedConfig.conditions);
+    const nutritionTargets = getNutritionTargets(savedConfig.conditions);
     const [priceName, setPriceName] = useState<string>();
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -35,7 +36,6 @@ function AnalysisPage() {
     const missing = details.filter(item => item.cost === undefined).length;
     const registered = details.length - missing;
     const costHeading = registered === 0 ? '예상 지출' : missing > 0 ? '등록 단가 기준 예상 지출' : '총 예상 지출';
-    const averageProtein = mealDays ? totalNutrition.protein / mealDays : null;
     const analysisColumns = [...columns, {
         header: '가격 등록',
         render: (item: IngredientDetail) => item.cost === undefined && (
@@ -86,9 +86,7 @@ function AnalysisPage() {
                     <NutrientChart nutrition={totalNutrition} showWeights />
                     <p>끼니가 등록된 날짜 {mealDays}일을 집계했습니다.</p>
                     {missingNutrition > 0 && <p>영양 정보가 누락된 식재료 {missingNutrition}개의 미등록 수치는 합계에서 제외했습니다.</p>}
-                    {proteinTarget > 0 && averageProtein !== null && (
-                        <p>일평균 단백질 {averageProtein.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}g / 일일 목표 {proteinTarget.toLocaleString('ko-KR')}g</p>
-                    )}
+                    <NutritionTargets targets={nutritionTargets} nutrition={totalNutrition} days={mealDays} />
                 </section>
             )}
             {priceName !== undefined && <IngredientFormModal priceName={priceName} saveError={error}

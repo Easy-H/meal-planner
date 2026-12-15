@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import IconButton from '../../../common/components/IconButton';
-import { conditionError, conditionLabels, priorityLabels, redundantConditionIds } from '../api/conditions';
-import type { ConditionPriority, GenerationCondition } from '../api/types';
+import { conditionError, conditionLabels, nutrientLabels, nutritionRule, priorityLabels, redundantConditionIds } from '../api/conditions';
+import type { ConditionPriority, GenerationCondition, Nutrient } from '../api/types';
+import './plannerConditions.css';
 
 type Props = {
     conditions: GenerationCondition[];
@@ -44,8 +45,10 @@ export function ConditionEditor({ conditions, ingredients, categories, preceding
                     <ul className="planner-condition-list" role="list">
                         {conditions.map((condition, index) => {
                             const label = conditionLabels[condition.type];
+                            const rule = nutritionRule(condition);
                             const rowLabel = condition.type === 'spacing' && condition.ingredient.trim()
-                                ? `${label} (${condition.ingredient}, ${condition.category || '전체 카테고리'})` : label;
+                                ? `${label} (${condition.ingredient}, ${condition.category || '전체 카테고리'})`
+                                : rule ? `${label} (${nutrientLabels[rule.nutrient]})` : label;
                             const update = (updated: GenerationCondition) =>
                                 onChange(conditions.map(item => item.id === condition.id ? updated : item));
 
@@ -96,36 +99,47 @@ function ConditionFields({ condition, listId, categories, onChange }: {
 }) {
     const errorId = useId();
     const error = conditionError(condition);
+    const rule = nutritionRule(condition);
     const invalid = { 'aria-invalid': Boolean(error), 'aria-describedby': error ? errorId : undefined };
     return (
         <>
             {condition.type !== 'repetition' && (
-                <div className="planner-condition-inputs">
+                <div className={condition.type === 'spacing' ? 'planner-condition-inputs planner-spacing-inputs' : 'planner-condition-inputs'}>
                     {condition.type === 'budget' && (
-                        <label className="planner-condition-inline-field">상한액 (원) <input type="number" required min={0} step="any" {...invalid}
+                        <input className="planner-budget-amount" aria-label={conditionLabels.budget}
+                            type="number" required min={0} step="any" {...invalid}
                             value={Number.isNaN(condition.amount) ? '' : condition.amount}
-                            onChange={event => onChange({ ...condition, amount: event.target.valueAsNumber })} /></label>
+                            onChange={event => onChange({ ...condition, amount: event.target.valueAsNumber })} />
                     )}
-                    {condition.type === 'protein' && (
-                        <label className="planner-condition-inline-field">하루 목표 (g) <input type="number" required min={0} step="any" {...invalid}
-                            value={Number.isNaN(condition.grams) ? '' : condition.grams}
-                            onChange={event => onChange({ ...condition, grams: event.target.valueAsNumber })} /></label>
+                    {rule && (
+                        <>
+                            <select aria-label="영양소" value={rule.nutrient}
+                                onChange={event => onChange({ ...condition, ...rule, nutrient: event.target.value as Nutrient })}>
+                                {Object.entries(nutrientLabels).map(([nutrient, label]) =>
+                                    <option key={nutrient} value={nutrient}>{label}</option>)}
+                            </select>
+                            <input aria-label={`${nutrientLabels[rule.nutrient]} ${conditionLabels[rule.type]}`}
+                                type="number" required min={0} step="any" {...invalid}
+                                value={Number.isNaN(rule.grams) ? '' : rule.grams}
+                                onChange={event => onChange({ ...condition, ...rule, grams: event.target.valueAsNumber })} />
+                        </>
                     )}
                     {condition.type === 'spacing' && (
                         <>
-                            <label>재료 <input required list={listId} value={condition.ingredient}
+                            <input aria-label="재료명" placeholder="재료명" required list={listId} value={condition.ingredient}
                                 {...(!condition.ingredient.trim() ? invalid : {})}
-                                onChange={event => onChange({ ...condition, ingredient: event.target.value })} /></label>
-                            <label>카테고리 <select value={condition.category}
+                                onChange={event => onChange({ ...condition, ingredient: event.target.value })} />
+                            <select aria-label="카테고리" value={condition.category}
                                 onChange={event => onChange({ ...condition, category: event.target.value })}>
                                 <option value="">전체 카테고리</option>
                                 {[...new Set([...categories, condition.category].filter(Boolean))].map(category =>
                                     <option key={category}>{category}</option>)}
-                            </select></label>
-                            <label>간격 (끼니) <input type="number" required min={1} max={Number.MAX_SAFE_INTEGER}
+                            </select>
+                            <input aria-label={conditionLabels.spacing}
+                                type="number" required min={1} max={Number.MAX_SAFE_INTEGER}
                                 {...(condition.ingredient.trim() ? invalid : {})}
                                 value={Number.isNaN(condition.interval) ? '' : condition.interval}
-                                onChange={event => onChange({ ...condition, interval: event.target.valueAsNumber })} /></label>
+                                onChange={event => onChange({ ...condition, interval: event.target.valueAsNumber })} />
                         </>
                     )}
                 </div>
