@@ -46,7 +46,7 @@
 
 .calendar-day {
     min-width: 0;
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 2px solid var(--color-border);
 }
 
 .day-editor {
