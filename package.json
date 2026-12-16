@@ -12,6 +12,7 @@
     "test": "node --import ./test/register-typescript.js --test test/*.test.js"
   },
   "dependencies": {
+    "@underhand-lab/panel-layout": "https://github.com/underhand-lab/panel-layout/releases/download/v0.1.1/underhand-lab-panel-layout-0.1.1.tgz",
     "hangul-js": "^0.2.6",
     "lucide-react": "^1.8.0",
     "react": "^19.2.4",
